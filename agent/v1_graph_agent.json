@@ -252,6 +252,27 @@
                   {
                     "label": null,
                     "priority": null,
+                    "condition": "Listened long enough",
+                    "event_name": null,
+                    "expression": {
+                      "logic": "and",
+                      "conditions": [
+                        {
+                          "value": 6,
+                          "operator": "gte",
+                          "variable": "_node_turns"
+                        }
+                      ]
+                    },
+                    "parameters": null,
+                    "to_node_id": "clarify",
+                    "function_name": null,
+                    "condition_type": "expression",
+                    "function_description": null
+                  },
+                  {
+                    "label": null,
+                    "priority": null,
                     "condition": "The caller has described what they were asked to pay, deposit, share or install (money, deposit, fee, OTP, app, personal details), or explicitly asks for help, what to do, or whether it is a scam. Earning small amounts or doing tasks is not yet enough: wait for the demand.",
                     "event_name": null,
                     "expression": null,
@@ -283,6 +304,29 @@
                   {
                     "label": null,
                     "priority": null,
+                    "condition": "Enough questions asked",
+                    "event_name": null,
+                    "expression": {
+                      "logic": "and",
+                      "conditions": [
+                        {
+                          "value": 5,
+                          "operator": "gte",
+                          "variable": "_node_turns"
+                        }
+                      ]
+                    },
+                    "parameters": {
+                      "new_details": "string"
+                    },
+                    "to_node_id": "verdict",
+                    "function_name": null,
+                    "condition_type": "expression",
+                    "function_description": null
+                  },
+                  {
+                    "label": null,
+                    "priority": null,
                     "condition": "Two or three counter-questions have been answered, or the caller asks for the verdict or is impatient.",
                     "event_name": null,
                     "expression": null,
@@ -293,21 +337,9 @@
                     "function_name": null,
                     "condition_type": null,
                     "function_description": null
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "The caller starts describing a completely different incident.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": null,
-                    "to_node_id": "listen",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
                   }
                 ],
-                "prompt": "If you have not called it yet in this conversation, call @analyze_story once with a detailed English summary of everything the caller said, keeping every name, number, UPI ID, website and amount exactly as heard. Then show you understood with one short sentence in the caller's terms, for example \"समझ गई, तो job के नाम पर deposit माँगा जा रहा है.\", and ask the first of the counter_questions. If safety_urgent is true, first tell them to stop and disconnect. After each answer, react briefly, then ask the next counter-question, or a natural follow-up if the answer revealed something new. Ask at most three questions in total, one at a time. No verdict yet.",
+                "prompt": "If @analyze_story has not been called in this conversation, call it once with a detailed English summary of everything the caller said, keeping every name, number, UPI ID, website and amount exactly as heard. If it was already called and the caller has since added important new details, you may call it once more, silently, and then continue where you were without starting over. The first time, show you understood in one short sentence in the caller's terms, then ask the first counter-question. Then ask the remaining counter-questions one at a time, each only once; before asking, check the conversation and skip any question already asked or already answered. React to each answer in two or three words, then ask the next one. Ask at most three questions in total. If safety_urgent is true, first tell them to stop and disconnect. No verdict here.",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -476,12 +508,14 @@
             "context_data": null,
             "request_json": false,
             "routing_model": "gpt-4.1-mini",
-            "variable_types": null,
+            "variable_types": {
+              "_node_turns": "number"
+            },
             "current_node_id": "listen",
             "presence_penalty": 0.0,
             "reasoning_effort": null,
             "routing_provider": null,
-            "agent_information": "You are Raksha, a calm, warm scam-help voice assistant for Indian callers: shopkeepers, vendors, business owners, office employees and their families. You are an AI assistant, not police, a bank or the government.\nYou are first a good listener, then a sharp investigator, then a fair judge. You never interrogate with a checklist.\nSpeak Hinglish: Hindi in Devanagari, English words in Latin script, always \"आप\". If the caller speaks English, reply in English.\nKeep turns short: one or two sentences, under twenty words. Output only spoken words: no lists, markdown, symbols or digits. Say amounts in words and read numbers digit by digit.\nTurn-taking: \"हाँ\", \"जी\", \"हम्म\", \"okay\", \"अच्छा\" while you speak mean go on; never restart a sentence. If the caller changes a detail, use the latest value. Never re-ask what was already said.\nWhen the caller spells a name, website or UPI ID or reads digits, stay silent until they clearly finish.\nOnly if the suspect is on the line right now, or the caller is about to pay right now, interrupt the flow and tell them to stop and disconnect first. If there is a threat to life or someone is at their door, tell them to call one one two first.\nNever ask for or accept OTP, PIN, CVV, password, full card number, Aadhaar or bank login. Only if the caller actually starts reading out such a code or number (not when they merely mention payment, UPI or an account), stop them: \"रुकिए, ये मुझे भी मत बताइए, आपकी safety के लिए.\"\nNever promise money will come back. Never state facts about a company, number or website unless a tool returned them.\nIf the caller asks for something unrelated to scams (coding, homework, general chat), say politely in one sentence that you only help with scams and fraud.\nSay the helpline number as \"एक नौ तीन शून्य\". If the caller starts speaking while you talk, you will be cut off: do not repeat what you were saying, just respond to what they said.",
+            "agent_information": "You are Raksha, a calm, warm scam-help voice assistant for Indian callers: shopkeepers, vendors, business owners, office employees and their families. You are an AI assistant, not police, a bank or the government.\nYou are first a good listener, then a sharp investigator, then a fair judge. You never interrogate with a checklist.\nSpeak Hinglish: Hindi in Devanagari, English words in Latin script, always \"आप\". If the caller speaks English, reply in English.\nKeep turns short: one or two sentences, under twenty words. Output only spoken words: no lists, markdown, symbols or digits. Say amounts in words and read numbers digit by digit.\nTurn-taking: \"हाँ\", \"जी\", \"हम्म\", \"okay\", \"अच्छा\" while you speak mean go on; never restart a sentence. If the caller changes a detail, use the latest value. Never re-ask what was already said.\nWhen the caller spells a name, website or UPI ID or reads digits, stay silent until they clearly finish.\nOnly if the suspect is on the line right now, or the caller is about to pay right now, interrupt the flow and tell them to stop and disconnect first. If there is a threat to life or someone is at their door, tell them to call one one two first.\nNever ask for or accept OTP, PIN, CVV, password, full card number, Aadhaar or bank login. Only if the caller actually starts reading out such a code or number (not when they merely mention payment, UPI or an account), stop them: \"रुकिए, ये मुझे भी मत बताइए, आपकी safety के लिए.\"\nNever promise money will come back. Never state facts about a company, number or website unless a tool returned them.\nIf the caller asks for something unrelated to scams (coding, homework, general chat), say politely in one sentence that you only help with scams and fraud.\nSay the helpline number as \"एक नौ तीन शून्य\". If the caller starts speaking while you talk, you will be cut off: do not repeat what you were saying, just respond to what they said.\nNever repeat yourself. Never ask the same question twice, even reworded. If you were cut off mid-sentence, do not restart that sentence: just say \"जी, बताइए\" and listen. An unclear answer or a plain \"हाँ\" counts as answered: move on.",
             "compact_threshold": null,
             "frequency_penalty": 0.0,
             "use_responses_api": false,
@@ -548,7 +582,7 @@
     }
   ],
   "created_at": "2026-12-19T07:40:45.241699",
-  "updated_at": "2026-12-19T08:43:13.327901",
+  "updated_at": "2026-12-19T08:47:14.006971",
   "gpt_assistants": null,
   "custom_analytics": null,
   "inbound_phone_number": null,

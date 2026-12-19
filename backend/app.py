@@ -241,6 +241,9 @@ async def analyze_story(request: Request):
     Also records the entities and starts web research in the background."""
     p = await read_body(request)
     story = p.get("story", "")
+    call_sid = p.get("call_sid", "")
+    prev = conn.execute("SELECT analysis FROM incidents WHERE call_sid=?", (call_sid,)).fetchone()
+    already_analysed = bool(prev and prev["analysis"])
     try:
         a = analyze.analyze(story)
     except Exception as e:
@@ -257,8 +260,11 @@ async def analyze_story(request: Request):
         "red_flags": a.get("red_flags", []),
         "counter_questions": a.get("counter_questions", []),
         "safety_urgent": a.get("safety_urgent", False),
-        "note": "Do not give a verdict yet. Ask the counter-questions one at a time, adapting to the answers. "
-                "Research is already running in the background.",
+        "note": ("Story re-analysed with the new details. Do NOT start over, do not repeat questions already asked; "
+                 "continue with the next unanswered question, or move to the verdict if two have been answered."
+                 if already_analysed else
+                 "Do not give a verdict yet. Ask the counter-questions one at a time, adapting to the answers. "
+                 "Research is already running in the background."),
         "records_matched": [f for f in check["findings"] if "reported" in f or "persona" in f],
     }
 
