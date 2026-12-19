@@ -280,6 +280,14 @@ async def investigate(request: Request):
     inc = get_or_create_incident(call_sid, p.get("from_number", ""))
     row = conn.execute("SELECT analysis, story FROM incidents WHERE id=?", (inc,)).fetchone()
     a = json.loads(row["analysis"] or "{}")
+    if not a or a.get("error"):
+        # The agent skipped analyze_story: analyse here so entities, persona and evidence still get recorded.
+        try:
+            a = analyze.analyze(" ".join(x for x in [row["story"] or "", p.get("new_details", ""),
+                                                     p.get("claimed_org", ""), p.get("website", "")] if x))
+            conn.execute("UPDATE incidents SET analysis=? WHERE id=?", (json.dumps(a), inc))
+        except Exception:
+            a = {}
     story = " ".join(x for x in [row["story"] or "", p.get("new_details", "")] if x)
     flat = {**analyze.to_flat(a, story), "call_sid": call_sid, "from_number": p.get("from_number", "")}
     # Details learnt from the counter-questions override or fill in the first analysis.

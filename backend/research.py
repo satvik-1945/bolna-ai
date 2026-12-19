@@ -44,6 +44,12 @@ def plan_queries(category, org="", website="", phone="", upi="", app_name="", pe
     if suspect:
         q.append((f"\"{suspect}\" {location} scam complaints victims Reddit OR Twitter OR LinkedIn OR Trustpilot India".replace("  ", " "),
                   suspect.split()[0].split(".")[0]))
+    # Speech-to-text mangles brand names ("Nexhire" heard as "Next Hire"), and scammers rename often.
+    # The place and the pattern survive both, so search for reports of this scam pattern at this location.
+    if location and category in {"job", "other", "investment"}:
+        place = location.split(",")[0].strip()
+        q.insert(1, (f"fake job consultancy {location} interview fee technical test scam reports Reddit LinkedIn {org}".strip(),
+                     place.split()[0]))
     if phone:
         q.append((f"{phone} fraud scam complaints", re.sub(r"\D", "", phone)[-6:]))
     if upi:
