@@ -1,5 +1,7 @@
 """Seed data: a registry of genuine organisations, plus a few scam entities
 reported by "earlier callers" so the demo can show cross-caller memory."""
+import os
+
 import db
 
 # Genuine organisations people get impersonated as. The note is what the agent can say.
@@ -65,6 +67,10 @@ def run(conn):
         upsert_entity(conn, "organization", name, official=1, official_note=note)
         if domain:
             upsert_entity(conn, "website", domain, official=1, official_note=f"Official website of {name}.")
+    # Demo history is opt-in (SEED_DEMO=1): by default personas and the watchlist build live from real calls.
+    if os.environ.get("SEED_DEMO") != "1":
+        conn.commit()
+        return
     for kind, display, count, _ in PRIOR_REPORTS:
         upsert_entity(conn, kind, display, report_count=count)
     for name, role, org, cat, tactics, links in PRIOR_PERSONAS:
