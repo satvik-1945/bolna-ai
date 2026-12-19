@@ -17,6 +17,7 @@ if _env.exists():
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 
+import analyze
 import db
 import research
 import seed
@@ -102,11 +103,11 @@ def find_official_org(name):
     return None
 
 
-@app.post("/tools/lookup_entities")
-async def lookup_entities(request: Request):
-    p = await read_body(request)
+def check_entities(p: dict, prefetch: bool = True) -> dict:
+    """Record the incident's entities and persona, and check them against our records."""
     inc = get_or_create_incident(p.get("call_sid", ""), p.get("from_number", ""))
-    pending_research[p.get("call_sid", "")] = start_research(p)
+    if prefetch:
+        pending_research[p.get("call_sid", "")] = start_research(p)
     category = p.get("fraud_category", "other")
     conn.execute(
         "UPDATE incidents SET category=?, channel=?, story=?, amount_asked=?, amount_paid=?, status='researched', "
@@ -219,6 +220,70 @@ async def lookup_entities(request: Request):
     }
 
 
+@app.post("/tools/lookup_entities")
+async def lookup_entities(request: Request):
+    return check_entities(await read_body(request))
+
+
+@app.post("/tools/analyze_story")
+async def analyze_story(request: Request):
+    """Called once the caller has told the whole story: NER, red flags, counter-questions.
+    Also records the entities and starts web research in the background."""
+    p = await read_body(request)
+    story = p.get("story", "")
+    try:
+        a = analyze.analyze(story)
+    except Exception as e:
+        a = {"error": str(e)[:120]}
+    flat = {**analyze.to_flat(a, story), "call_sid": p.get("call_sid", ""), "from_number": p.get("from_number", "")}
+    check = check_entities(flat)  # records entities + persona, starts research prefetch
+    inc = get_or_create_incident(flat["call_sid"])
+    conn.execute("UPDATE incidents SET analysis=? WHERE id=?", (json.dumps(a), inc))
+    conn.commit()
+    return {
+        "scam_type": a.get("category"),
+        "entities_understood": {k: a.get(k) for k in
+                                ["organizations", "people", "phones", "upi_ids", "websites", "emails", "apps"] if a.get(k)},
+        "red_flags": a.get("red_flags", []),
+        "counter_questions": a.get("counter_questions", []),
+        "safety_urgent": a.get("safety_urgent", False),
+        "note": "Do not give a verdict yet. Ask the counter-questions one at a time, adapting to the answers. "
+                "Research is already running in the background.",
+        "records_matched": [f for f in check["findings"] if "reported" in f or "persona" in f],
+    }
+
+
+@app.post("/tools/investigate")
+async def investigate(request: Request):
+    """Called after the counter-questions: combines our records with the live web research."""
+    p = await read_body(request)
+    call_sid = p.get("call_sid", "")
+    inc = get_or_create_incident(call_sid, p.get("from_number", ""))
+    row = conn.execute("SELECT analysis, story FROM incidents WHERE id=?", (inc,)).fetchone()
+    a = json.loads(row["analysis"] or "{}")
+    story = " ".join(x for x in [row["story"] or "", p.get("new_details", "")] if x)
+    flat = {**analyze.to_flat(a, story), "call_sid": call_sid, "from_number": p.get("from_number", "")}
+    # Details learnt from the counter-questions override or fill in the first analysis.
+    for k in ["phone_number", "payment_handle", "website", "claimed_org", "amount_paid", "app_name"]:
+        if p.get(k):
+            flat[k] = p[k]
+    new_ids = any(p.get(k) for k in ["phone_number", "payment_handle", "website", "claimed_org", "app_name"])
+    check = check_entities(flat, prefetch=False)
+    future = (start_research(flat) if new_ids else None) or pending_research.pop(call_sid, None) or start_research(flat)
+    try:
+        web = future.result(timeout=20)
+    except Exception:
+        web = {"queries": [], "findings": [], "sources": []}
+    conn.execute("UPDATE incidents SET web_research=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (json.dumps(web), inc))
+    conn.commit()
+    return {
+        "risk_hint": check["risk_hint"],
+        "our_records": check["findings"],
+        "live_web": web["findings"],
+        "note": "Give the verdict with at most three of the strongest reasons from these findings only.",
+    }
+
+
 @app.post("/tools/web_research")
 async def web_research(request: Request):
     p = await read_body(request)
@@ -281,6 +346,7 @@ def state():
         d = dict(i)
         d["reasons"] = json.loads(d["reasons"] or "[]")
         d["web_research"] = json.loads(d["web_research"] or "null")
+        d["analysis"] = json.loads(d["analysis"] or "null")
         d["entities"] = [dict(r) for r in conn.execute(
             "SELECT e.kind, e.display, e.official, e.report_count, ie.role FROM incident_entities ie "
             "JOIN entities e ON e.id=ie.entity_id WHERE ie.incident_id=?", (i["id"],))]

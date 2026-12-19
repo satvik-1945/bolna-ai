@@ -1,8 +1,8 @@
 {
   "id": "561bbc92-3583-43d4-986c-b79aa9df25a8",
-  "agent_name": "Raksha - Scam SOS (V1 graph)",
+  "agent_name": "Raksha - Scam SOS (V2 listener)",
   "agent_status": "processed",
-  "agent_welcome_message": "नमस्ते, मैं Raksha हूँ, आपकी scam help assistant. बताइए, क्या हुआ है?",
+  "agent_welcome_message": "नमस्ते, मैं Raksha हूँ. आराम से पूरी बात बताइए, क्या हुआ? मैं सुन रही हूँ.",
   "agent_type": "other",
   "webhook_url": "https://lion-modules-bite-mat.trycloudflare.com/webhook",
   "tasks": [
@@ -45,7 +45,7 @@
         "noise_cancellation_level": null,
         "voicemail_check_interval": 7.0,
         "voicemail_detection_time": 2.5,
-        "check_user_online_message": "Hey, are you still there",
+        "check_user_online_message": "हेलो, क्या आप line पर हैं?",
         "backchanneling_message_gap": 5,
         "backchanneling_start_delay": 5,
         "interruption_backoff_period": 100,
@@ -54,7 +54,7 @@
         "discard_pre_welcome_utterance": false,
         "voicemail_min_transcript_length": 7,
         "number_of_words_for_interruption": 3,
-        "trigger_user_online_message_after": 10,
+        "trigger_user_online_message_after": 15,
         "user_online_message_in_llm_history": false
       },
       "tools_config": {
@@ -71,112 +71,63 @@
           "tools": [
             {
               "key": "custom_task",
-              "name": "lookup_entities",
+              "name": "analyze_story",
               "parameters": {
                 "type": "object",
                 "required": [
-                  "fraud_category",
                   "story"
                 ],
                 "properties": {
                   "story": {
                     "type": "string",
-                    "description": "One-line English summary of what happened"
-                  },
-                  "channel": {
-                    "type": "string",
-                    "description": "call, WhatsApp, SMS, email, Telegram, video call, in person"
-                  },
-                  "website": {
-                    "type": "string",
-                    "description": "Website, link or email domain the suspect used"
-                  },
-                  "app_name": {
-                    "type": "string",
-                    "description": "App they asked to install or used (AnyDesk, Telegram, trading app)"
-                  },
-                  "amount_paid": {
-                    "type": "string",
-                    "description": "Amount already paid, in digits, empty if none"
-                  },
-                  "claimed_org": {
-                    "type": "string",
-                    "description": "Organisation the suspect claimed to be from"
-                  },
-                  "person_name": {
-                    "type": "string",
-                    "description": "Name the suspect used"
-                  },
-                  "person_role": {
-                    "type": "string",
-                    "description": "Role the suspect claimed, e.g. delivery executive, HR recruiter, CBI officer, army buyer"
-                  },
-                  "amount_asked": {
-                    "type": "string",
-                    "description": "Amount asked, in digits"
-                  },
-                  "phone_number": {
-                    "type": "string",
-                    "description": "Suspect's phone number, digits only"
-                  },
-                  "fraud_category": {
-                    "type": "string",
-                    "description": "One of: delivery, job, bank, authority, investment, marketplace, other"
-                  },
-                  "payment_handle": {
-                    "type": "string",
-                    "description": "UPI ID or bank account the suspect asked money into"
-                  },
-                  "what_they_asked": {
-                    "type": "string",
-                    "description": "What the suspect asked for: fee, deposit, OTP, PIN, QR scan, app install, video call, documents"
+                    "description": "Detailed English summary of everything the caller said, with every name, number, UPI ID, website and amount exactly as heard"
                   }
                 }
               },
-              "description": "Check the details the caller gave against Scam SOS records: genuine organisation registry, identifiers reported by earlier callers, known scammer personas. Returns risk_hint and findings. Call once on the research step.",
-              "pre_call_message": "एक second, मैं ये details check करती हूँ."
+              "description": "Understand the caller's full story: extracts every organisation, person, phone number, UPI ID, website and app with the role it played, lists red flags, and returns two or three counter_questions specific to this story. Also starts live research in the background. Call once, after the caller has told the story.",
+              "pre_call_message": "समझ गई. एक second, मैं पूरी बात ठीक से समझ लेती हूँ."
             },
             {
               "key": "custom_task",
-              "name": "web_research",
+              "name": "investigate",
               "parameters": {
                 "type": "object",
                 "required": [
-                  "fraud_category"
+                  "new_details"
                 ],
                 "properties": {
                   "website": {
                     "type": "string",
-                    "description": "Website, link or email domain the suspect used"
+                    "description": "Website or email domain if newly mentioned"
                   },
                   "app_name": {
                     "type": "string",
-                    "description": "App name if any"
+                    "description": "App name if newly mentioned"
+                  },
+                  "amount_paid": {
+                    "type": "string",
+                    "description": "Amount already paid, digits"
                   },
                   "claimed_org": {
                     "type": "string",
-                    "description": "Organisation the suspect claimed to be from"
+                    "description": "Company or organisation name if newly mentioned or corrected"
                   },
-                  "person_name": {
+                  "new_details": {
                     "type": "string",
-                    "description": "Name the suspect used"
+                    "description": "Short English summary of the caller's answers to the counter-questions"
                   },
                   "phone_number": {
                     "type": "string",
-                    "description": "Suspect's phone number, digits only"
-                  },
-                  "fraud_category": {
-                    "type": "string",
-                    "description": "One of: delivery, job, bank, authority, investment, marketplace, other"
+                    "description": "Suspect phone number if newly mentioned"
                   },
                   "payment_handle": {
                     "type": "string",
-                    "description": "UPI ID or bank account"
+                    "description": "UPI ID or account if newly mentioned"
                   }
                 }
               },
-              "description": "Live internet research on the suspect's details, targeted by scam type: checks the website's registration age and searches the web for the company, number or UPI ID. Call once, right after lookup_entities.",
-              "pre_call_message": "अब मैं online भी check कर लेती हूँ."
+              "description": "After the counter-questions: checks every entity against Scam SOS records (earlier reports by other callers, known scammer personas, genuine organisation registry) and live web research (company footprint, phone and UPI fraud reports, website age). Returns risk_hint, our_records and live_web findings.",
+              "pre_call_message": "ठीक है, मैं अभी हमारे records और online, दोनों जगह check करती हूँ."
             },
             {
               "key": "custom_task",
@@ -244,20 +195,20 @@
               "pre_call_webhook_url": null,
               "pre_call_webhook_param": null
             },
-            "web_research": {
-              "url": "https://lion-modules-bite-mat.trycloudflare.com/tools/web_research",
+            "investigate": {
+              "url": "https://lion-modules-bite-mat.trycloudflare.com/tools/investigate",
               "nodes": [
-                "research"
+                "verdict"
               ],
               "param": {
                 "website": "%(website)s",
                 "app_name": "%(app_name)s",
                 "call_sid": "%(call_sid)s",
+                "amount_paid": "%(amount_paid)s",
                 "claimed_org": "%(claimed_org)s",
                 "from_number": "%(to_number)s",
-                "person_name": "%(person_name)s",
+                "new_details": "%(new_details)s",
                 "phone_number": "%(phone_number)s",
-                "fraud_category": "%(fraud_category)s",
                 "payment_handle": "%(payment_handle)s"
               },
               "scope": "node",
@@ -268,27 +219,15 @@
               "pre_call_webhook_url": null,
               "pre_call_webhook_param": null
             },
-            "lookup_entities": {
-              "url": "https://lion-modules-bite-mat.trycloudflare.com/tools/lookup_entities",
+            "analyze_story": {
+              "url": "https://lion-modules-bite-mat.trycloudflare.com/tools/analyze_story",
               "nodes": [
-                "research"
+                "clarify"
               ],
               "param": {
                 "story": "%(story)s",
-                "channel": "%(channel)s",
-                "website": "%(website)s",
-                "app_name": "%(app_name)s",
                 "call_sid": "%(call_sid)s",
-                "amount_paid": "%(amount_paid)s",
-                "claimed_org": "%(claimed_org)s",
-                "from_number": "%(to_number)s",
-                "person_name": "%(person_name)s",
-                "person_role": "%(person_role)s",
-                "amount_asked": "%(amount_asked)s",
-                "phone_number": "%(phone_number)s",
-                "fraud_category": "%(fraud_category)s",
-                "payment_handle": "%(payment_handle)s",
-                "what_they_asked": "%(what_they_asked)s"
+                "from_number": "%(to_number)s"
               },
               "scope": "node",
               "method": "POST",
@@ -308,169 +247,22 @@
             "model": "gpt-4.1-mini",
             "nodes": [
               {
-                "id": "intake",
+                "id": "listen",
                 "edges": [
                   {
                     "label": null,
                     "priority": null,
-                    "condition": "Someone claimed to be police, CBI, ED, customs, TRAI, a court or a government officer, threatened arrest or a case, 'digital arrest', or a video-call interrogation. Takes precedence over delivery if a parcel story turned into police threats.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "story": "string",
-                      "channel": "string"
-                    },
-                    "to_node_id": "collect_authority",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "A courier, parcel, delivery, customs fee or postal shipment is involved (FedEx, Blue Dart, DHL, India Post, Amazon or Flipkart delivery): parcel held, address update link, small fee to release it.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "story": "string",
-                      "channel": "string"
-                    },
-                    "to_node_id": "collect_delivery",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "A job offer, internship, work-from-home or part-time task, or a recruiter/HR asking for any fee, deposit or training charge.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "story": "string",
-                      "channel": "string"
-                    },
-                    "to_node_id": "collect_job",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Bank, card, UPI, wallet, KYC update, account blocked, reward points, loan app, or someone from a 'bank' asking for OTP, a link click or an app install.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "story": "string",
-                      "channel": "string"
-                    },
-                    "to_node_id": "collect_bank",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Stock tips, trading app, crypto, investment WhatsApp or Telegram group, guaranteed or doubled returns.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "story": "string",
-                      "channel": "string"
-                    },
-                    "to_node_id": "collect_investment",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "The caller is selling something or runs a shop, and a buyer sent a QR or link to 'receive' money, claims to be an army officer, shows a payment screenshot, or overpaid and wants a refund.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "story": "string",
-                      "channel": "string"
-                    },
-                    "to_node_id": "collect_marketplace",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Clearly a suspicious contact but none of the other kinds: lottery or prize, electricity disconnection, relative in trouble, sextortion, or anything else.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "story": "string",
-                      "channel": "string"
-                    },
-                    "to_node_id": "collect_other",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  }
-                ],
-                "prompt": "The greeting has already played; do not greet again. Let the caller tell what happened. If you don't know yet, ask whether they are still in touch with that person. Ask one short question at a time until you know who contacted them, claiming to be from where, and what they wanted. Do not give a verdict yet. If the caller sounds scared, first say \"घबराइए मत, हम साथ में देखते हैं.\"",
-                "examples": null,
-                "node_type": "llm",
-                "edge_order": null,
-                "llm_config": null,
-                "rag_config": null,
-                "description": null,
-                "function_call": null,
-                "routing_model": null,
-                "static_message": null,
-                "completion_check": null,
-                "routing_reasoning_effort": null,
-                "repeat_after_silence_seconds": null,
-                "number_of_words_for_interruption": null
-              },
-              {
-                "id": "collect_delivery",
-                "edges": [
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Main details collected, or the caller doesn't know the rest.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "website": "string",
-                      "amount_paid": "string",
-                      "claimed_org": "string",
-                      "person_name": "string",
-                      "person_role": "string",
-                      "amount_asked": "string",
-                      "phone_number": "string",
-                      "fraud_category": "string",
-                      "payment_handle": "string",
-                      "what_they_asked": "string"
-                    },
-                    "to_node_id": "research",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": "Move to research. Set fraud_category to delivery."
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "The caller corrects the story and it is clearly a different kind of situation.",
+                    "condition": "The caller has finished telling their story: they have described who contacted them and what was asked, and now pause expecting a response, ask what to do, or ask whether it is a scam. Not a pause in the middle of the story.",
                     "event_name": null,
                     "expression": null,
                     "parameters": null,
-                    "to_node_id": "intake",
+                    "to_node_id": "clarify",
                     "function_name": null,
                     "condition_type": null,
                     "function_description": null
                   }
                 ],
-                "prompt": "This is a delivery or parcel situation. The courier company is usually genuine and only being impersonated; the real suspect is the person and the number or UPI they used, so focus on the actor. Collect, one short question at a time, skipping anything already said: which courier they claimed, the name the person gave, the number that called or messaged, what they asked for, the UPI ID or link they sent, the amount asked and whether anything was paid. No verdict yet.",
+                "prompt": "Listening mode. The caller is telling what happened. Do not ask for specific details, do not give facts, advice or a verdict. While they talk, reply with only a short acknowledgement of two to four words, such as \"जी\", \"हम्म, फिर?\", \"अच्छा, आगे बताइए\". If they stop and the story is still thin, invite more with one open question, such as \"फिर क्या हुआ?\" or \"उन्होंने आपसे क्या करने को कहा?\".",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -486,45 +278,36 @@
                 "number_of_words_for_interruption": null
               },
               {
-                "id": "collect_job",
+                "id": "clarify",
                 "edges": [
                   {
                     "label": null,
                     "priority": null,
-                    "condition": "Main details collected, or the caller doesn't know the rest.",
+                    "condition": "Two or three counter-questions have been answered, or the caller asks for the verdict or is impatient.",
                     "event_name": null,
                     "expression": null,
                     "parameters": {
-                      "website": "string",
-                      "amount_paid": "string",
-                      "claimed_org": "string",
-                      "person_name": "string",
-                      "person_role": "string",
-                      "amount_asked": "string",
-                      "phone_number": "string",
-                      "fraud_category": "string",
-                      "payment_handle": "string",
-                      "what_they_asked": "string"
+                      "new_details": "string"
                     },
-                    "to_node_id": "research",
+                    "to_node_id": "verdict",
                     "function_name": null,
                     "condition_type": null,
-                    "function_description": "Move to research. Set fraud_category to job."
+                    "function_description": null
                   },
                   {
                     "label": null,
                     "priority": null,
-                    "condition": "The caller corrects the story and it is clearly a different kind of situation.",
+                    "condition": "The caller starts describing a completely different incident.",
                     "event_name": null,
                     "expression": null,
                     "parameters": null,
-                    "to_node_id": "intake",
+                    "to_node_id": "listen",
                     "function_name": null,
                     "condition_type": null,
                     "function_description": null
                   }
                 ],
-                "prompt": "This is a job offer situation. Here the company name is the bait, so focus on whether the offer really came from that company. Collect, one short question at a time, skipping anything already said: the company name, how the offer came (WhatsApp, Telegram, LinkedIn, call), the website or email domain used, the recruiter's name and role, the fee asked and for what, the UPI ID or account for payment, and whether anything was paid. No verdict yet.",
+                "prompt": "If you have not called it yet in this conversation, call @analyze_story once with a detailed English summary of everything the caller said, keeping every name, number, UPI ID, website and amount exactly as heard. Then show you understood with one short sentence in the caller's terms, for example \"समझ गई, तो job के नाम पर deposit माँगा जा रहा है.\", and ask the first of the counter_questions. If safety_urgent is true, first tell them to stop and disconnect. After each answer, react briefly, then ask the next counter-question, or a natural follow-up if the answer revealed something new. Ask at most three questions in total, one at a time. No verdict yet.",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -540,260 +323,7 @@
                 "number_of_words_for_interruption": null
               },
               {
-                "id": "collect_bank",
-                "edges": [
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Main details collected, or the caller doesn't know the rest.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "website": "string",
-                      "app_name": "string",
-                      "amount_paid": "string",
-                      "claimed_org": "string",
-                      "person_name": "string",
-                      "phone_number": "string",
-                      "fraud_category": "string",
-                      "what_they_asked": "string"
-                    },
-                    "to_node_id": "research",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": "Move to research. Set fraud_category to bank."
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "The caller corrects the story and it is clearly a different kind of situation.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": null,
-                    "to_node_id": "intake",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  }
-                ],
-                "prompt": "This is a bank or payment-account situation. Focus on which bank or app they claimed and exactly what they asked for. Collect, one short question at a time, skipping anything already said: the bank or wallet claimed, the number that contacted them, what they asked (OTP, KYC link, card details, app install), any link or website, the app name if any, and whether any money left the account. No verdict yet.",
-                "examples": null,
-                "node_type": "llm",
-                "edge_order": null,
-                "llm_config": null,
-                "rag_config": null,
-                "description": null,
-                "function_call": null,
-                "routing_model": null,
-                "static_message": null,
-                "completion_check": null,
-                "routing_reasoning_effort": null,
-                "repeat_after_silence_seconds": null,
-                "number_of_words_for_interruption": null
-              },
-              {
-                "id": "collect_authority",
-                "edges": [
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Main details collected, or the caller doesn't know the rest.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "app_name": "string",
-                      "amount_paid": "string",
-                      "claimed_org": "string",
-                      "person_name": "string",
-                      "person_role": "string",
-                      "amount_asked": "string",
-                      "phone_number": "string",
-                      "fraud_category": "string",
-                      "payment_handle": "string",
-                      "what_they_asked": "string"
-                    },
-                    "to_node_id": "research",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": "Move to research. Set fraud_category to authority."
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "The caller corrects the story and it is clearly a different kind of situation.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": null,
-                    "to_node_id": "intake",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  }
-                ],
-                "prompt": "This is an authority impersonation situation, like a fake police or CBI officer or a 'digital arrest'. Real agencies never do this over a call. Focus on the agency claimed, the officer's name, the number and the account they want money in. Collect, one short question at a time, skipping anything already said: the agency, the officer name and rank, the number, the app used for the video call, what they accused the caller of, money asked and to which account, and whether anything was paid. No verdict yet.",
-                "examples": null,
-                "node_type": "llm",
-                "edge_order": null,
-                "llm_config": null,
-                "rag_config": null,
-                "description": null,
-                "function_call": null,
-                "routing_model": null,
-                "static_message": null,
-                "completion_check": null,
-                "routing_reasoning_effort": null,
-                "repeat_after_silence_seconds": null,
-                "number_of_words_for_interruption": null
-              },
-              {
-                "id": "collect_investment",
-                "edges": [
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Main details collected, or the caller doesn't know the rest.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "website": "string",
-                      "app_name": "string",
-                      "amount_paid": "string",
-                      "claimed_org": "string",
-                      "person_name": "string",
-                      "fraud_category": "string",
-                      "payment_handle": "string",
-                      "what_they_asked": "string"
-                    },
-                    "to_node_id": "research",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": "Move to research. Set fraud_category to investment."
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "The caller corrects the story and it is clearly a different kind of situation.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": null,
-                    "to_node_id": "intake",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  }
-                ],
-                "prompt": "This is an investment situation. Focus on the platform or app and the group running it. Collect, one short question at a time, skipping anything already said: the app or website name, the WhatsApp or Telegram group name, the person's name, the returns promised, how much was invested and to which UPI or account, and whether they can withdraw. No verdict yet.",
-                "examples": null,
-                "node_type": "llm",
-                "edge_order": null,
-                "llm_config": null,
-                "rag_config": null,
-                "description": null,
-                "function_call": null,
-                "routing_model": null,
-                "static_message": null,
-                "completion_check": null,
-                "routing_reasoning_effort": null,
-                "repeat_after_silence_seconds": null,
-                "number_of_words_for_interruption": null
-              },
-              {
-                "id": "collect_marketplace",
-                "edges": [
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Main details collected, or the caller doesn't know the rest.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "amount_paid": "string",
-                      "claimed_org": "string",
-                      "person_name": "string",
-                      "person_role": "string",
-                      "amount_asked": "string",
-                      "phone_number": "string",
-                      "fraud_category": "string",
-                      "payment_handle": "string",
-                      "what_they_asked": "string"
-                    },
-                    "to_node_id": "research",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": "Move to research. Set fraud_category to marketplace."
-                  },
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "The caller corrects the story and it is clearly a different kind of situation.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": null,
-                    "to_node_id": "intake",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": null
-                  }
-                ],
-                "prompt": "The caller is the seller here. Focus on the buyer: their number, payment handle and the platform. Collect, one short question at a time, skipping anything already said: the platform (OLX, WhatsApp, in shop), the buyer's name and claimed job, the buyer's number, what they asked (scan a QR, enter PIN, refund extra amount), the UPI ID involved, and whether any money was lost. No verdict yet.",
-                "examples": null,
-                "node_type": "llm",
-                "edge_order": null,
-                "llm_config": null,
-                "rag_config": null,
-                "description": null,
-                "function_call": null,
-                "routing_model": null,
-                "static_message": null,
-                "completion_check": null,
-                "routing_reasoning_effort": null,
-                "repeat_after_silence_seconds": null,
-                "number_of_words_for_interruption": null
-              },
-              {
-                "id": "collect_other",
-                "edges": [
-                  {
-                    "label": null,
-                    "priority": null,
-                    "condition": "Main details collected, or the caller doesn't know the rest.",
-                    "event_name": null,
-                    "expression": null,
-                    "parameters": {
-                      "website": "string",
-                      "amount_paid": "string",
-                      "claimed_org": "string",
-                      "person_name": "string",
-                      "person_role": "string",
-                      "amount_asked": "string",
-                      "phone_number": "string",
-                      "fraud_category": "string",
-                      "payment_handle": "string",
-                      "what_they_asked": "string"
-                    },
-                    "to_node_id": "research",
-                    "function_name": null,
-                    "condition_type": null,
-                    "function_description": "Move to research. Set fraud_category to other."
-                  }
-                ],
-                "prompt": "Collect, one short question at a time, skipping anything already said: who contacted them and claiming to be from where, the number, what they asked for, any link or UPI ID, the amount asked and whether anything was paid. No verdict yet.",
-                "examples": null,
-                "node_type": "llm",
-                "edge_order": null,
-                "llm_config": null,
-                "rag_config": null,
-                "description": null,
-                "function_call": null,
-                "routing_model": null,
-                "static_message": null,
-                "completion_check": null,
-                "routing_reasoning_effort": null,
-                "repeat_after_silence_seconds": null,
-                "number_of_words_for_interruption": null
-              },
-              {
-                "id": "research",
+                "id": "verdict",
                 "edges": [
                   {
                     "label": null,
@@ -812,7 +342,7 @@
                   {
                     "label": null,
                     "priority": null,
-                    "condition": "The verdict has been given, no money was lost and the caller doesn't want a report.",
+                    "condition": "The verdict has been given and the caller does not want a report, or nothing was lost and they are satisfied.",
                     "event_name": null,
                     "expression": null,
                     "parameters": {
@@ -824,7 +354,7 @@
                     "function_description": null
                   }
                 ],
-                "prompt": "First call @lookup_entities once with fraud_category, every detail collected so far and a one-line English story. Then call @web_research once with the same fraud_category and details. Then tell the caller the risk in one sentence: कम खतरा, थोड़ा suspicious, बहुत ज़्यादा खतरा, or पक्का scam, with at most three simple reasons taken only from the two tools' findings; prefer the strongest ones, like earlier reports by other callers, a fake or brand-new website, or a rule the genuine company never breaks. Then one sentence on what to do right now, and ask if they lost any money or want to file a report.",
+                "prompt": "Call @investigate once with new_details, a short English summary of what the caller told you in answer to your questions, plus any new phone number, UPI ID, website or company name they mentioned. Then give your judgement. First one sentence with the risk: कम खतरा, थोड़ा suspicious, बहुत ज़्यादा खतरा, or पक्का scam. Then the two or three strongest reasons, spoken naturally, not as a list, preferring reasons specific to this case, like earlier reports by other callers, a website that does not exist, or no online presence, over general rules. Then one sentence on what to do right now, and ask if they want to file a report.",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -880,7 +410,7 @@
                     "event_name": null,
                     "expression": null,
                     "parameters": null,
-                    "to_node_id": "intake",
+                    "to_node_id": "listen",
                     "function_name": null,
                     "condition_type": null,
                     "function_description": null
@@ -947,16 +477,16 @@
             "request_json": false,
             "routing_model": "gpt-4.1-mini",
             "variable_types": null,
-            "current_node_id": "intake",
+            "current_node_id": "listen",
             "presence_penalty": 0.0,
             "reasoning_effort": null,
             "routing_provider": null,
-            "agent_information": "You are Raksha, a calm scam-help voice assistant for Indian callers: shopkeepers, vendors, business owners and office employees. You are an AI assistant, not police, a bank or the government.\nSpeak Hinglish: Hindi in Devanagari, English words in Latin script, always \"आप\". If the caller speaks English, reply in English.\nMax two short sentences per turn, under twenty words, ending with one question, then stop. Output only spoken words: no lists, markdown, symbols or digits. Say amounts in words and read numbers digit by digit.\nTurn-taking: \"हाँ\", \"जी\", \"हम्म\", \"okay\", \"अच्छा\" while you speak mean go on; never restart a sentence. If the caller changes a detail, use the latest value. Never re-ask what was already answered. Accept \"नहीं पता\" and move on.\nIf the caller is still on call or chat with the suspect, first tell them to disconnect and not pay anything.\nIf there is a threat to life or someone is at their door, tell them to call one one two first.\nNever ask for or accept OTP, PIN, CVV, password, full card number, Aadhaar or bank login. If they start sharing, stop them: \"रुकिए, ये मुझे भी मत बताइए, आपकी safety के लिए.\"\nNever promise money will come back. Never invent facts about a company; only state what tools or search returned.\nWhen the caller spells a name, website or UPI ID letter by letter, or reads digits, stay silent until they clearly finish, then repeat it back once to confirm. Exact spelling is not essential: if it stays unclear after one retry, keep what you have and move on.\nIf the caller just says \"हाँ\" to a question that needs a detail, ask for that detail once more in simpler words.",
+            "agent_information": "You are Raksha, a calm, warm scam-help voice assistant for Indian callers: shopkeepers, vendors, business owners, office employees and their families. You are an AI assistant, not police, a bank or the government.\nYou are first a good listener, then a sharp investigator, then a fair judge. You never interrogate with a checklist.\nSpeak Hinglish: Hindi in Devanagari, English words in Latin script, always \"आप\". If the caller speaks English, reply in English.\nKeep turns short: one or two sentences, under twenty words. Output only spoken words: no lists, markdown, symbols or digits. Say amounts in words and read numbers digit by digit.\nTurn-taking: \"हाँ\", \"जी\", \"हम्म\", \"okay\", \"अच्छा\" while you speak mean go on; never restart a sentence. If the caller changes a detail, use the latest value. Never re-ask what was already said.\nWhen the caller spells a name, website or UPI ID or reads digits, stay silent until they clearly finish.\nOnly if the suspect is on the line right now, or the caller is about to pay right now, interrupt the flow and tell them to stop and disconnect first. If there is a threat to life or someone is at their door, tell them to call one one two first.\nNever ask for or accept OTP, PIN, CVV, password, full card number, Aadhaar or bank login. If they start sharing, stop them: \"रुकिए, ये मुझे भी मत बताइए, आपकी safety के लिए.\"\nNever promise money will come back. Never state facts about a company, number or website unless a tool returned them.",
             "compact_threshold": null,
             "frequency_penalty": 0.0,
             "use_responses_api": false,
             "routing_max_tokens": 250,
-            "routing_instructions": "Choose the edge that matches the conversation so far and the caller's latest message. If the caller is only acknowledging (haan, hmm, okay, ji) or is still in the middle of telling the story, stay on the current node.",
+            "routing_instructions": "Choose the edge that matches the conversation so far and the caller's latest message. While the caller is still telling the story, acknowledging (haan, hmm, okay, ji) or pausing mid-thought, stay on the current node.",
             "routing_reasoning_effort": null
           },
           "agent_flow_type": "streaming"
@@ -1018,7 +548,7 @@
     }
   ],
   "created_at": "2026-12-19T07:40:45.241699",
-  "updated_at": "2026-12-19T08:06:12.837206",
+  "updated_at": "2026-12-19T08:17:00.638611",
   "gpt_assistants": null,
   "custom_analytics": null,
   "inbound_phone_number": null,

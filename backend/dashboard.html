@@ -60,6 +60,12 @@ function render(s) {
       <div>${i.entities.map(e => `<span class="tag ${e.report_count > 1 ? "hot" : ""} ${e.official ? "ok" : ""}"><b>${esc(label[e.role] || e.role)}</b>${esc(e.display)}${e.report_count ? ` · ${e.report_count}×` : ""}</span>`).join("")}</div>
       ${i.personas.map(p => `<div class="muted" style="margin-top:6px">Persona: <b>${esc(p.name_used)}</b>, ${esc(p.claimed_role || "")} from ${esc(p.claimed_org || "?")}</div>`).join("")}
       ${i.reasons.length ? `<ul>${i.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
+      ${i.analysis && !i.analysis.error ? `<div class="muted" style="margin-top:8px">🧠 Understood (NER): ${[
+          ...(i.analysis.organizations||[]).map(o => `${esc(o.name)} <i>(${esc(o.role)})</i>`),
+          ...(i.analysis.people||[]).map(p => `${esc(p.name)} <i>(${esc(p.claimed_role||"")})</i>`),
+          ...[...(i.analysis.phones||[]), ...(i.analysis.upi_ids||[]), ...(i.analysis.websites||[]), ...(i.analysis.apps||[])].map(esc)
+        ].join(" · ")}</div>
+        ${(i.analysis.counter_questions||[]).length ? `<div class="muted" style="margin-top:4px">❓ Counter-questions: ${i.analysis.counter_questions.map(esc).join(" · ")}</div>` : ""}` : ""}
       ${i.web_research ? `<div class="muted" style="margin-top:8px">🔎 Live research: ${i.web_research.queries.map(esc).join(" · ")}</div>
         <ul>${i.web_research.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
         <div>${i.web_research.sources.map(s => `<a class="tag" href="${esc(s)}" target="_blank" style="color:var(--accent)">${esc(new URL(s).hostname)}</a>`).join("")}</div>` : ""}

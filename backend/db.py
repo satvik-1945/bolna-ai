@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS incidents (
   risk_level TEXT,
   reasons TEXT,
   web_research TEXT,                      -- JSON: queries, findings, sources
+  analysis TEXT,                          -- JSON: NER entities, red flags, counter-questions
   status TEXT DEFAULT 'in_call',          -- in_call | researched | reported | closed
   transcript TEXT,
   recording_url TEXT,

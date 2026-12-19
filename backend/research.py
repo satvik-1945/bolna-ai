@@ -26,34 +26,34 @@ def _post(url, payload, headers, timeout=SEARCH_TIMEOUT):
         return json.load(r)
 
 
+# Organisations in these categories are usually real brands being impersonated: research their
+# official policy. Elsewhere the organisation itself is the suspect: research its digital footprint.
+IMPERSONATED = {"delivery", "bank", "authority"}
+
+
 def plan_queries(category, org="", website="", phone="", upi="", app_name="", person=""):
-    q = []
-    if category == "job":
-        if org:
-            q.append(f"{org} official careers do they charge candidates any fee")
-        if website:
-            q.append(f"{website} fake job scam")
-    elif category == "delivery":
-        if phone:
-            q.append(f"{phone} scam call courier")
-        if upi:
-            q.append(f"{upi} UPI fraud")
-        q.append(f"{org or 'courier'} customs fee call scam India official advisory")
-    elif category == "bank":
-        q.append(f"{org or 'bank'} never asks OTP KYC update link official advisory")
-    elif category == "authority":
-        q.append(f"{org or 'police'} digital arrest scam advisory India")
-    elif category == "investment":
-        if app_name or website:
-            q.append(f"{app_name or website} SEBI registered or scam")
-    elif category == "marketplace":
-        if phone:
-            q.append(f"{phone} OLX army officer scam")
-        q.append("buyer sends QR code to receive money scam India")
-    else:
-        q.append(" ".join(x for x in [org, person, phone, upi, website, "scam"] if x))
-    # One query keeps the caller waiting ~6 s instead of timing out; the first is the most targeted.
-    return [x.strip() for x in q if x.strip()][:1]
+    """One targeted query per entity, most telling first. They run in parallel."""
+    q = []  # (query, key that a relevant answer must mention)
+    if org:
+        if category in IMPERSONATED:
+            q.append((f"{org} official advisory: do they ever ask for payment, OTP or fees over a call or UPI", org.split()[0]))
+        else:
+            q.append((f"{org} company official website, registration and reviews India", org.split()[0]))
+    if phone:
+        q.append((f"{phone} fraud scam complaints", re.sub(r"\D", "", phone)[-6:]))
+    if upi:
+        q.append((f"{upi} UPI fraud complaints", upi.split("@")[0]))
+    if website:
+        q.append((f"{website} scam reviews", website.split(".")[0]))
+    if app_name:
+        q.append((f"{app_name} app SEBI registered or scam reports", app_name.split()[0]))
+    if category == "authority" and not org:
+        q.append(("digital arrest scam advisory India police CBI", ""))
+    if category == "marketplace":
+        q.append(("buyer sends QR code to receive money scam India", ""))
+    if not q:
+        q.append((" ".join(x for x in [person, "scam India"] if x), ""))
+    return [(x.strip(), k.lower()) for x, k in q if x.strip()][:4]
 
 
 def _tavily(query):
@@ -117,17 +117,25 @@ def domain_age(domain):
 
 
 def research(category, org="", website="", phone="", upi="", app_name="", person=""):
-    queries = plan_queries(category, org, website, phone, upi, app_name, person)
-    with ThreadPoolExecutor(max_workers=3) as ex:
+    planned = plan_queries(category, org, website, phone, upi, app_name, person)
+    queries = [q for q, _ in planned]
+    with ThreadPoolExecutor(max_workers=5) as ex:
         age = ex.submit(domain_age, website)
-        results = [r for r in ex.map(search, queries) if r]
+        results = list(ex.map(search, queries))
+    for r, (_, key) in zip(results, planned):
+        if r is None:
+            continue
+        # Search answers drift to similarly named companies or other people's numbers. Keep only
+        # sentences about this exact entity; if none survive, that absence is itself the finding.
+        if key and r.get("answer"):
+            kept = [s for s in re.split(r"(?<=[.!?])\s+", r["answer"]) if key in s.lower()]
+            r["answer"] = " ".join(kept)
+        if key and not r.get("answer") and not r.get("error"):
+            r["answer"] = (f"No online presence was found for {org}. A genuine company would have an official website."
+                           if org and key == org.split()[0].lower() and category not in IMPERSONATED
+                           else f"No public reports found online about {r['query'].split(' ')[0]}.")
+    results = [r for r in results if r]
     findings = [r["answer"] for r in results if r.get("answer")]
-    # Search engines "correct" unknown names to similar real companies. Never let a real
-    # company's facts stand in for an unknown one: no exact-name match means no footprint.
-    if org and category == "job":
-        key = org.split()[0].lower()
-        if not any(key in f.lower() for f in findings):
-            findings = [f"No online presence was found for {org}. A genuine company would have an official website and careers page."]
     if age.result():
         findings.insert(0, age.result())
     return {
