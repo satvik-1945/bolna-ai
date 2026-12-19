@@ -170,6 +170,11 @@ def check_entities(p: dict, prefetch: bool = True) -> dict:
         "video call": ("Police or officials never interrogate or arrest anyone over a video call.", 3),
         "arrest": ("Police or officials never interrogate or arrest anyone over a video call.", 3),
         "qr": ("Receiving money never needs scanning a QR code or entering a PIN.", 3),
+        "token money": ("Asking 'token money' or a deposit to give a job or a laptop is a scam; genuine employers never charge.", 4),
+        "laptop": ("Asking money for a laptop, kit or security deposit before joining is a classic job scam.", 3),
+        "registration fee": ("A registration or processing fee to get a job is a classic job scam.", 4),
+        "processing fee": ("A registration or processing fee to get a job is a classic job scam.", 4),
+        "security deposit": ("Asking money for a laptop, kit or security deposit before joining is a classic job scam.", 3),
         "per task": ("Getting paid per like or per task, then asked to deposit for a bigger task, is the classic task scam.", 4),
         "per like": ("Getting paid per like or per task, then asked to deposit for a bigger task, is the classic task scam.", 4),
         "technical test": ("Charging candidates for a 'technical test', training or placement is a classic fake-consultancy scam.", 4),
@@ -223,6 +228,9 @@ def check_entities(p: dict, prefetch: bool = True) -> dict:
             conn.execute("INSERT OR IGNORE INTO persona_entities VALUES(?,?)", (pid, eid))
         conn.execute("INSERT OR IGNORE INTO incident_personas VALUES(?,?)", (inc, pid))
 
+    if category == "job" and (p.get("amount_asked") or any(k in asked for k in ["fee", "deposit", "token", "money", "pay"])):
+        findings.append("Any money asked to get a job is a scam, even if a real company with the same name exists: scammers borrow names.")
+        score = max(score, 5)
     risk = "LOW" if score <= 0 else "MEDIUM" if score <= 2 else "HIGH" if score <= 6 else "CONFIRMED_SCAM"
     conn.execute("UPDATE incidents SET risk_level=?, reasons=? WHERE id=?", (risk, json.dumps(findings), inc))
     conn.commit()
@@ -307,7 +315,9 @@ async def investigate(request: Request):
         "risk_hint": check["risk_hint"],
         "our_records": check["findings"],
         "live_web": web["findings"],
-        "note": "Give the verdict with at most three of the strongest reasons from these findings only.",
+        "note": ("Give the verdict with at most three of the strongest reasons from these findings only. "
+                 "A real website or good reviews for a company with the same name does NOT make this offer genuine: "
+                 "scammers borrow real names. If money was asked to get a job, it is a scam. Never call it official or safe."),
     }
 
 
