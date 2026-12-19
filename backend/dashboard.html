@@ -94,6 +94,8 @@
         <li><b>REPORT</b>: <code>file_report</code> gives an SOS reference and a 1930 complaint draft</li>
       </ol>
     </div>
+    <h2 class="glow">PEOPLE WE HELPED</h2>
+    <div id="callers"></div>
     <h2 class="glow">SCAMMER PERSONAS</h2>
     <div id="personas"></div>
     <h2 class="glow">WATCHLIST</h2>
@@ -138,6 +140,7 @@ function incident(i) {
       ${r ? `<div class="${r}" style="text-align:right"><span class="risk ${r}">${esc(r.replace("_", " "))}</span>
         <div class="meter">${RISKS.map((_, k) => `<i class="${k <= ri ? "on" : ""}"></i>`).join("")}</div></div>` : ""}
     </div>
+    ${i.caller_name || i.caller_city ? `<div class="sec"><b>CALLER (VICTIM)</b> <span>${esc(i.caller_name || "Unknown")}${i.caller_city ? ", " + esc(i.caller_city) : ""}${i.caller_phone ? ` · <span class="muted">${esc(i.caller_phone)}</span>` : ""}</span></div>` : ""}
     <div class="pipe">${STAGES.map((x, k) => `<span class="${k < s ? "on" : ""}">${x}</span>`).join("")}</div>
     ${i.story ? `<div class="sec"><b>STORY</b><div>${esc(i.story)}</div></div>` : ""}
     ${ner.length ? `<div class="sec"><b>UNDERSTOOD · ENTITIES</b><div>${ner.map(([k, v]) => `<span class="chip"><em>${esc(k)}</em>${esc(v)}</span>`).join("")}</div></div>` : ""}
@@ -169,6 +172,12 @@ function render(d) {
     : `<div class="box empty vt" style="font-size:24px">AWAITING CALLS<span class="blink">_</span></div>`;
   document.getElementById("ghosts").innerHTML = ghosts.map(i =>
     `<div class="ghost">${esc(i.ref)} · call ended before the caller told the story · ${esc(i.updated_at)} UTC</div>`).join("");
+  document.getElementById("callers").innerHTML = (d.callers || []).map(c => `
+    <div class="box persona">
+      <div class="row"><span class="who glow" style="color:var(--green)">${esc(c.name || "Anonymous caller")}</span><span class="muted">${esc(c.last_ref || "")}</span></div>
+      <div class="muted">${esc(c.city || "city not given")}${c.phone ? " · " + esc(c.phone) : ""} · ${esc(c.category || "")}</div>
+      <div style="margin-top:4px">${c.risk ? `Warned: <span class="${esc(c.risk)}">${esc(c.risk.replace("_", " "))}</span>` : "Call in progress"}${c.amount_asked ? ` · ₹${esc(c.amount_asked)} at stake` : ""}</div>
+    </div>`).join("") || "<div class='ghost'>No callers yet</div>";
   document.getElementById("personas").innerHTML = d.personas.map(p => `
     <div class="box persona">
       <div class="row"><span class="who glow">${esc(p.name_used)}</span><span class="muted">seen ${p.times_seen}×</span></div>

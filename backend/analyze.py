@@ -15,7 +15,9 @@ Return ONLY a JSON object with these keys:
 - "category": one of delivery, job, bank, authority, investment, marketplace, other, genuine_likely
   (pay-per-like / pay-per-task / Telegram tasks = job)
 - "organizations": [{"name", "role": "impersonated" | "claimed_employer" | "platform" | "real_bank" | "other"}]
-- "people": [{"name", "claimed_role", "claimed_org"}]   (the suspect characters, never the caller)
+- "people": [{"name", "claimed_role", "claimed_org"}]   (the suspect characters, e.g. the HR or officer; never the caller)
+- "caller_name": the caller's own name if they said it (or the victim's name if calling for someone else), or ""
+- "caller_city": the caller's city if said, or ""
 - "phones": [string], "upi_ids": [string], "websites": [string], "emails": [string]
 - "apps": [string] only apps they were asked to install or invest through (AnyDesk, a trading or loan app). Never
   WhatsApp, Telegram, SMS or the phone itself: those are the channel.

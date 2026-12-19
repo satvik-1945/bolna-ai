@@ -71,6 +71,19 @@ def get_or_create_incident(call_sid: str, from_number: str = "") -> int:
     return cur.lastrowid
 
 
+def record_caller(inc, name="", city=""):
+    """The victim is a person too: keep their name and city on the caller record, separate from suspects."""
+    if not (name or city):
+        return
+    row = conn.execute("SELECT caller_id FROM incidents WHERE id=?", (inc,)).fetchone()
+    cid = row["caller_id"]
+    if not cid:
+        cid = conn.execute("INSERT INTO callers(phone) VALUES(NULL)").lastrowid
+        conn.execute("UPDATE incidents SET caller_id=? WHERE id=?", (cid, inc))
+    conn.execute("UPDATE callers SET name=COALESCE(NULLIF(?,''),name), city=COALESCE(NULLIF(?,''),city) WHERE id=?",
+                 (name, city, cid))
+
+
 def resolve_fuzzy(kind, display):
     """Speech-to-text rarely gets IDs exactly right ("qorvalix.hrdesk@ybl" vs "qorvalixhr desk at ybl").
     Snap to an existing entity if the letters and digits are close enough."""
@@ -263,6 +276,7 @@ async def analyze_story(request: Request):
     check = check_entities(flat)  # records entities + persona, starts research prefetch
     inc = get_or_create_incident(flat["call_sid"])
     conn.execute("UPDATE incidents SET analysis=? WHERE id=?", (json.dumps(a), inc))
+    record_caller(inc, a.get("caller_name", ""), a.get("caller_city", ""))
     conn.commit()
     return {
         "scam_type": a.get("category"),
@@ -288,12 +302,15 @@ async def investigate(request: Request):
     inc = get_or_create_incident(call_sid, p.get("from_number", ""))
     row = conn.execute("SELECT analysis, story FROM incidents WHERE id=?", (inc,)).fetchone()
     a = json.loads(row["analysis"] or "{}")
-    if not a or a.get("error"):
+    if not a or a.get("error") or not a.get("people") or not a.get("organizations"):
         # The agent skipped analyze_story: analyse here so entities, persona and evidence still get recorded.
         try:
-            a = analyze.analyze(" ".join(x for x in [row["story"] or "", p.get("new_details", ""),
-                                                     p.get("claimed_org", ""), p.get("website", "")] if x))
+            fresh = analyze.analyze(" ".join(x for x in [row["story"] or "", p.get("new_details", ""),
+                                                         p.get("claimed_org", ""), p.get("website", "")] if x))
+            # keep the counter-questions that were actually asked; take the richer entities
+            a = {**fresh, "counter_questions": a.get("counter_questions") or fresh.get("counter_questions")}
             conn.execute("UPDATE incidents SET analysis=? WHERE id=?", (json.dumps(a), inc))
+            record_caller(inc, a.get("caller_name", ""), a.get("caller_city", ""))
         except Exception:
             a = {}
     story = " ".join(x for x in [row["story"] or "", p.get("new_details", "")] if x)
@@ -400,7 +417,12 @@ def state():
     watchlist = [dict(r) for r in conn.execute(
         "SELECT kind, display, report_count, last_seen FROM entities WHERE official=0 AND kind!='organization' "
         "AND report_count>0 ORDER BY report_count DESC")]
-    return {"incidents": incidents, "personas": personas, "watchlist": watchlist}
+    callers = [dict(r) for r in conn.execute(
+        "SELECT c.name, c.city, c.phone, COUNT(i.id) AS calls, MAX(i.risk_level) AS risk, MAX(i.ref) AS last_ref, "
+        "MAX(i.amount_asked) AS amount_asked, MAX(i.category) AS category FROM callers c "
+        "JOIN incidents i ON i.caller_id=c.id WHERE c.name IS NOT NULL OR i.analysis IS NOT NULL "
+        "GROUP BY c.id ORDER BY MAX(i.id) DESC")]
+    return {"incidents": incidents, "personas": personas, "watchlist": watchlist, "callers": callers}
 
 
 @app.get("/", response_class=HTMLResponse)
