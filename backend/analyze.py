@@ -33,9 +33,10 @@ Return ONLY a JSON object with these keys:
   Better: "Offer से पहले किसी ने आपके भाई का interview लिया था?", "ये deposit किसके नाम के account में जा रहा है?",
   "उन्होंने जल्दी पैसे भेजने का pressure डाला, जैसे आज ही नहीं तो offer cancel?"
   Never ask for OTP, PIN, passwords or card numbers. Do not ask about things the caller already said.
-- If a website, UPI ID or phone number was heard, the FIRST counter-question must read it back and ask the caller to
+- Only if a website, UPI ID or phone number actually appears in the story, the FIRST counter-question must read that ID back and ask the caller to
   confirm or spell it, e.g. "Website का नाम मैंने 'aap laptop dot link' सुना, क्या आप इसे letter by letter बता सकते हैं?"
   Speech-to-text often splits brand-like words ("app top" heard as "आप लैपटॉप"), so never trust an unusual ID unconfirmed.
+  Never ask the caller to spell or repeat a message, a name of a person, or anything that is not an ID.
 - Never ask the caller to judge something ("क्या payment official लगती है?"); ask only for facts.
 - "safety_urgent": true only if the suspect is on the line right now, money is being sent right now, or there is a threat
 - "preliminary_risk": LOW, MEDIUM, HIGH or CONFIRMED_SCAM
