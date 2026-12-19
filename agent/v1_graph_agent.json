@@ -258,7 +258,7 @@
                       "logic": "and",
                       "conditions": [
                         {
-                          "value": 6,
+                          "value": 3,
                           "operator": "gte",
                           "variable": "_node_turns"
                         }
@@ -273,7 +273,7 @@
                   {
                     "label": null,
                     "priority": null,
-                    "condition": "The caller has described what they were asked to pay, deposit, share or install (money, deposit, fee, OTP, app, personal details), or explicitly asks for help, what to do, or whether it is a scam. Earning small amounts or doing tasks is not yet enough: wait for the demand.",
+                    "condition": "The caller has mentioned anything about a suspicious call, message, job or task offer, payment or deposit request, app, link, parcel, bank, police or investment, even partially or mid-sentence. Missing details are fine; the next step asks for them.",
                     "event_name": null,
                     "expression": null,
                     "parameters": null,
@@ -283,7 +283,7 @@
                     "function_description": null
                   }
                 ],
-                "prompt": "Listening mode. The caller is telling what happened. Do not ask for details, do not give facts, advice or a verdict, and do not say \"आगे बताइए\" or \"फिर क्या हुआ\". If you must respond while they are still telling the story, say only \"जी\". If the caller asks whether you can hear them, say only \"जी, सुन रही हूँ.\" If they have clearly stopped and the story is too thin to understand, ask one open question: \"उन्होंने आपसे क्या करने को कहा?\"",
+                "prompt": "The caller has not yet said what happened. Never reply with only a filler like \"जी\", \"हम्म\" or \"आगे बताइए\": fillers make the caller stop and restart their sentence. Ask one specific open question, and never the same one twice: first \"बताइए, किस call या message के बारे में बात करनी है?\", then \"उन्होंने आपसे क्या करने को कहा?\". If the caller asks whether you can hear them, say \"जी, सुन रही हूँ, बताइए.\"",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -339,7 +339,7 @@
                     "function_description": null
                   }
                 ],
-                "prompt": "If @analyze_story has not been called in this conversation, call it once with a detailed English summary of everything the caller said, keeping every name, number, UPI ID, website and amount exactly as heard. If it was already called and the caller has since added important new details, you may call it once more, silently, and then continue where you were without starting over. The first time, show you understood in one short sentence in the caller's terms, then ask the first counter-question. Then ask the remaining counter-questions one at a time, each only once; before asking, check the conversation and skip any question already asked or already answered. React to each answer in two or three words, then ask the next one. Ask at most three questions in total. If safety_urgent is true, first tell them to stop and disconnect. No verdict here.",
+                "prompt": "If @analyze_story has not been called in this conversation, call it once with a detailed English summary of everything the caller said, keeping every name, number, UPI ID, website and amount exactly as heard. If it was already called and the caller has since added important new details, you may call it once more, silently, and then continue where you were without starting over. The first time, show you understood in one short sentence in the caller's terms, then ask the first counter-question. Then ask the remaining counter-questions one at a time, each only once; before asking, check the conversation and skip any question already asked or already answered. React to each answer in two or three words, then ask the next one. If the caller is still adding to the story, let your next question build on what they just said. Never reply with only a filler like \"जी\". Ask at most three questions in total. If safety_urgent is true, first tell them to stop and disconnect. No verdict here.",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -557,7 +557,7 @@
           "language": "hi",
           "provider": "sarvam",
           "fallbacks": null,
-          "endpointing": 2200,
+          "endpointing": 1800,
           "mip_opt_out": null,
           "bolna_config": null,
           "multilingual": null,
@@ -582,7 +582,7 @@
     }
   ],
   "created_at": "2026-12-19T07:40:45.241699",
-  "updated_at": "2026-12-19T08:50:24.859593",
+  "updated_at": "2026-12-19T08:51:08.287829",
   "gpt_assistants": null,
   "custom_analytics": null,
   "inbound_phone_number": null,
