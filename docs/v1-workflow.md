@@ -69,4 +69,4 @@ uvicorn app:app --port 8000
 cloudflared tunnel --url http://localhost:8000   # update the tool URLs + webhook in Bolna if the tunnel URL changes
 ```
 
-Demo seed data (`seed.py`): genuine-org registry plus earlier reports of `priyahr@okaxis`, `lyzr-careers.in`, a fake FedEx number and UPI, and a fake CBI number.
+Demo seed data (`seed.py`): a registry of genuine organisations that scammers impersonate, plus earlier reports for a made-up company (Qorvalix Technologies, with no registered domain and no web presence), a fake courier number and UPI ID, and a fake CBI number. All phone numbers are in the 90000 range so no real person is labelled a scammer. No real company is targeted.

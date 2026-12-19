@@ -1,6 +1,7 @@
 """Scam SOS backend: tool endpoints for the Bolna graph agent, post-call webhook, dashboard."""
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 # Search API keys live in backend/.env (git-ignored): TAVILY_API_KEY=... or OPENAI_API_KEY=...
@@ -24,6 +25,19 @@ db.init(conn)
 seed.run(conn)
 
 RISK_ORDER = ["LOW", "MEDIUM", "HIGH", "CONFIRMED_SCAM"]
+
+# Web research takes 5-15 s. lookup_entities starts it in the background so that by the time
+# the agent calls web_research a few seconds later, most of the wait is already over.
+research_pool = ThreadPoolExecutor(max_workers=4)
+pending_research = {}  # call_sid -> Future
+
+
+def start_research(p: dict):
+    payment = p.get("payment_handle", "")
+    return research_pool.submit(
+        research.research, p.get("fraud_category", "other"), org=p.get("claimed_org", ""),
+        website=db.normalise("website", p.get("website", "")), phone=p.get("phone_number", ""),
+        upi=payment if "@" in payment else "", app_name=p.get("app_name", ""), person=p.get("person_name", ""))
 
 
 async def read_body(request: Request) -> dict:
@@ -75,6 +89,7 @@ def find_official_org(name):
 async def lookup_entities(request: Request):
     p = await read_body(request)
     inc = get_or_create_incident(p.get("call_sid", ""), p.get("from_number", ""))
+    pending_research[p.get("call_sid", "")] = start_research(p)
     category = p.get("fraud_category", "other")
     conn.execute(
         "UPDATE incidents SET category=?, channel=?, story=?, amount_asked=?, amount_paid=?, status='researched', "
@@ -190,11 +205,8 @@ async def lookup_entities(request: Request):
 async def web_research(request: Request):
     p = await read_body(request)
     inc = get_or_create_incident(p.get("call_sid", ""), p.get("from_number", ""))
-    payment = p.get("payment_handle", "")
-    result = research.research(
-        p.get("fraud_category", "other"), org=p.get("claimed_org", ""),
-        website=db.normalise("website", p.get("website", "")), phone=p.get("phone_number", ""),
-        upi=payment if "@" in payment else "", app_name=p.get("app_name", ""), person=p.get("person_name", ""))
+    future = pending_research.pop(p.get("call_sid", ""), None) or start_research(p)
+    result = future.result()
     conn.execute("UPDATE incidents SET web_research=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (json.dumps(result), inc))
     conn.commit()
     return {"findings": result["findings"],

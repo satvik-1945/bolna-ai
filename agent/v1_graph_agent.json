@@ -138,6 +138,48 @@
             },
             {
               "key": "custom_task",
+              "name": "web_research",
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "fraud_category"
+                ],
+                "properties": {
+                  "website": {
+                    "type": "string",
+                    "description": "Website, link or email domain the suspect used"
+                  },
+                  "app_name": {
+                    "type": "string",
+                    "description": "App name if any"
+                  },
+                  "claimed_org": {
+                    "type": "string",
+                    "description": "Organisation the suspect claimed to be from"
+                  },
+                  "person_name": {
+                    "type": "string",
+                    "description": "Name the suspect used"
+                  },
+                  "phone_number": {
+                    "type": "string",
+                    "description": "Suspect's phone number, digits only"
+                  },
+                  "fraud_category": {
+                    "type": "string",
+                    "description": "One of: delivery, job, bank, authority, investment, marketplace, other"
+                  },
+                  "payment_handle": {
+                    "type": "string",
+                    "description": "UPI ID or bank account"
+                  }
+                }
+              },
+              "description": "Live internet research on the suspect's details, targeted by scam type: checks the website's registration age and searches the web for the company, number or UPI ID. Call once, right after lookup_entities.",
+              "pre_call_message": "अब मैं online भी check कर लेती हूँ."
+            },
+            {
+              "key": "custom_task",
               "name": "file_report",
               "parameters": {
                 "type": "object",
@@ -193,6 +235,30 @@
                 "from_number": "%(to_number)s",
                 "payment_mode": "%(payment_mode)s",
                 "incident_date": "%(incident_date)s"
+              },
+              "scope": "node",
+              "method": "POST",
+              "headers": {},
+              "api_token": null,
+              "pre_call_message": null,
+              "pre_call_webhook_url": null,
+              "pre_call_webhook_param": null
+            },
+            "web_research": {
+              "url": "https://lion-modules-bite-mat.trycloudflare.com/tools/web_research",
+              "nodes": [
+                "research"
+              ],
+              "param": {
+                "website": "%(website)s",
+                "app_name": "%(app_name)s",
+                "call_sid": "%(call_sid)s",
+                "claimed_org": "%(claimed_org)s",
+                "from_number": "%(to_number)s",
+                "person_name": "%(person_name)s",
+                "phone_number": "%(phone_number)s",
+                "fraud_category": "%(fraud_category)s",
+                "payment_handle": "%(payment_handle)s"
               },
               "scope": "node",
               "method": "POST",
@@ -758,7 +824,7 @@
                     "function_description": null
                   }
                 ],
-                "prompt": "Call @lookup_entities once with fraud_category and every detail collected so far, plus a one-line English story. If a web search tool is available, run one short search focused on the right target: job, the company's official careers site and whether it charges fees; delivery, the suspect's number or UPI with the word scam; bank, the bank's official policy on OTP and KYC; authority, the agency's advisory on digital arrest; investment, whether the app is SEBI registered or reported as a scam; marketplace, the buyer's number with the word scam. Then tell the caller the risk in one sentence: कम खतरा, थोड़ा suspicious, बहुत ज़्यादा खतरा, or पक्का scam, with at most three simple reasons taken only from the findings. Then one sentence on what to do right now, and ask if they lost any money or want to file a report.",
+                "prompt": "First call @lookup_entities once with fraud_category, every detail collected so far and a one-line English story. Then call @web_research once with the same fraud_category and details. Then tell the caller the risk in one sentence: कम खतरा, थोड़ा suspicious, बहुत ज़्यादा खतरा, or पक्का scam, with at most three simple reasons taken only from the two tools' findings; prefer the strongest ones, like earlier reports by other callers, a fake or brand-new website, or a rule the genuine company never breaks. Then one sentence on what to do right now, and ask if they lost any money or want to file a report.",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -952,7 +1018,7 @@
     }
   ],
   "created_at": "2026-12-19T07:40:45.241699",
-  "updated_at": "2026-12-19T07:40:45.926389",
+  "updated_at": "2026-12-19T07:50:21.437613",
   "gpt_assistants": null,
   "custom_analytics": null,
   "inbound_phone_number": null,

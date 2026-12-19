@@ -9,9 +9,6 @@ OFFICIAL_ORGS = [
     ("India Post", "indiapost.gov.in", "India Post never sends SMS links asking to pay for a held parcel."),
     ("Amazon", "amazon.in", "Amazon never asks for OTP or payment over a call to process refunds."),
     ("Flipkart", "flipkart.com", "Flipkart refunds go only to the original payment method; no app install or QR needed."),
-    ("Lyzr", "lyzr.ai", "Lyzr hires through lyzr.ai careers and LinkedIn and never charges candidates any fee."),
-    ("TCS", "tcs.com", "TCS never charges candidates for interviews, training or laptops."),
-    ("Infosys", "infosys.com", "Infosys never charges candidates any fee."),
     ("HDFC Bank", "hdfcbank.com", "HDFC Bank never asks for OTP, PIN or remote-access apps; KYC is done in branch or the official app."),
     ("SBI", "onlinesbi.sbi", "SBI never asks for OTP or KYC updates through SMS links."),
     ("ICICI Bank", "icicibank.com", "ICICI Bank never asks for OTP or card details over a call."),
@@ -22,26 +19,28 @@ OFFICIAL_ORGS = [
     ("Electricity Board", "", "Electricity boards never ask to pay through a personal number to avoid disconnection tonight."),
 ]
 
-# Entities "reported earlier" by other callers: (kind, display, report_count, category).
+# DEMO DATA. Entities "reported earlier" by other callers: (kind, display, report_count, category).
+# Qorvalix Technologies is a made-up company (no registered domain, no web presence). Phone
+# numbers use the 90000 range so no real person's number is labelled a scammer.
 PRIOR_REPORTS = [
-    ("upi", "priyahr@okaxis", 2, "job"),
-    ("website", "lyzr-careers.in", 1, "job"),
-    ("phone", "+91 98201 44556", 3, "delivery"),
+    ("upi", "qorvalix.hrdesk@ybl", 2, "job"),
+    ("website", "qorvalix-careers.in", 1, "job"),
+    ("phone", "+91 90000 11122", 3, "delivery"),
     ("upi", "fedexcustoms.help@ybl", 2, "delivery"),
-    ("phone", "+91 70423 18890", 4, "authority"),
+    ("phone", "+91 90000 33344", 4, "authority"),
 ]
 
 PRIOR_PERSONAS = [
     # name_used, claimed_role, claimed_org, category, tactics, linked entity displays
-    ("Priya Sharma", "HR recruiter", "Lyzr", "job",
+    ("Neha Verma", "HR recruiter", "Qorvalix Technologies", "job",
      "WhatsApp job offer, asks a 'refundable laptop deposit' of two thousand rupees",
-     [("upi", "priyahr@okaxis"), ("website", "lyzr-careers.in")]),
+     [("upi", "qorvalix.hrdesk@ybl"), ("website", "qorvalix-careers.in")]),
     ("Rahul", "FedEx delivery executive", "FedEx", "delivery",
      "Says parcel is held, asks a small customs fee via UPI, then escalates to 'police case'",
-     [("phone", "+91 98201 44556"), ("upi", "fedexcustoms.help@ybl")]),
+     [("phone", "+91 90000 11122"), ("upi", "fedexcustoms.help@ybl")]),
     ("Inspector Vikram Singh", "CBI officer", "CBI", "authority",
      "Video call 'digital arrest', claims parcel had drugs, demands money to 'verify accounts'",
-     [("phone", "+91 70423 18890")]),
+     [("phone", "+91 90000 33344")]),
 ]
 
 
