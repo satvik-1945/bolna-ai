@@ -169,6 +169,11 @@ def check_entities(p: dict, prefetch: bool = True) -> dict:
         "video call": ("Police or officials never interrogate or arrest anyone over a video call.", 3),
         "arrest": ("Police or officials never interrogate or arrest anyone over a video call.", 3),
         "qr": ("Receiving money never needs scanning a QR code or entering a PIN.", 3),
+        "per task": ("Getting paid per like or per task, then asked to deposit for a bigger task, is the classic task scam.", 4),
+        "like": ("Getting paid per like or per task, then asked to deposit for a bigger task, is the classic task scam.", 4),
+        "telegram": ("Jobs run through Telegram groups that pay small amounts first are a known task-scam pattern.", 2),
+        "welfare task": ("A 'welfare' or 'prepaid' task that needs a deposit before withdrawal is how task scams take the money.", 4),
+        "prepaid task": ("A 'welfare' or 'prepaid' task that needs a deposit before withdrawal is how task scams take the money.", 4),
         "fee": ("A fee to get a job, parcel, prize or loan released is a strong scam sign.", 2),
         "deposit": ("A fee to get a job, parcel, prize or loan released is a strong scam sign.", 2),
     }
@@ -191,20 +196,25 @@ def check_entities(p: dict, prefetch: bool = True) -> dict:
     if actor_ids:
         q = f"SELECT p.* FROM personas p JOIN persona_entities pe ON pe.persona_id=p.id WHERE pe.entity_id IN ({','.join('?' * len(actor_ids))}) LIMIT 1"
         persona = conn.execute(q, actor_ids).fetchone()
+    if persona and persona["times_seen"] < 2 and not conn.execute(
+            "SELECT 1 FROM incident_personas WHERE persona_id=? AND incident_id!=?", (persona["id"], inc)).fetchone():
+        pid, persona = persona["id"], None  # our own persona from earlier in this same call, not a prior report
+    else:
+        pid = None
     if persona:
         findings.append(
             f"This matches a known scammer persona: '{persona['name_used']}', posing as {persona['claimed_role']} "
             f"from {persona['claimed_org']}. Tactic: {persona['tactics']}.")
         score += 2
         pid = persona["id"]
+    elif pid:
+        pass
     elif p.get("person_name") or p.get("person_role") or actor_ids:
         pid = conn.execute(
             "INSERT INTO personas(name_used, claimed_role, claimed_org, category, tactics) VALUES(?,?,?,?,?)",
             (p.get("person_name") or "unknown", p.get("person_role"), p.get("claimed_org"), category,
              p.get("what_they_asked")),
         ).lastrowid
-    else:
-        pid = None
     if pid:
         for eid in actor_ids:
             conn.execute("INSERT OR IGNORE INTO persona_entities VALUES(?,?)", (pid, eid))

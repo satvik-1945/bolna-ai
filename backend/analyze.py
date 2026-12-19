@@ -13,6 +13,7 @@ from research import _post
 SYSTEM = """You analyse a scam-helpline call in India. Input: the caller's story (may be Hinglish, may be partial).
 Return ONLY a JSON object with these keys:
 - "category": one of delivery, job, bank, authority, investment, marketplace, other, genuine_likely
+  (pay-per-like / pay-per-task / Telegram tasks = job)
 - "organizations": [{"name", "role": "impersonated" | "claimed_employer" | "platform" | "real_bank" | "other"}]
 - "people": [{"name", "claimed_role", "claimed_org"}]   (the suspect characters, never the caller)
 - "phones": [string], "upi_ids": [string], "websites": [string], "emails": [string]
@@ -32,6 +33,10 @@ Return ONLY a JSON object with these keys:
   Better: "Offer से पहले किसी ने आपके भाई का interview लिया था?", "ये deposit किसके नाम के account में जा रहा है?",
   "उन्होंने जल्दी पैसे भेजने का pressure डाला, जैसे आज ही नहीं तो offer cancel?"
   Never ask for OTP, PIN, passwords or card numbers. Do not ask about things the caller already said.
+- If a website, UPI ID or phone number was heard, the FIRST counter-question must read it back and ask the caller to
+  confirm or spell it, e.g. "Website का नाम मैंने 'aap laptop dot link' सुना, क्या आप इसे letter by letter बता सकते हैं?"
+  Speech-to-text often splits brand-like words ("app top" heard as "आप लैपटॉप"), so never trust an unusual ID unconfirmed.
+- Never ask the caller to judge something ("क्या payment official लगती है?"); ask only for facts.
 - "safety_urgent": true only if the suspect is on the line right now, money is being sent right now, or there is a threat
 - "preliminary_risk": LOW, MEDIUM, HIGH or CONFIRMED_SCAM
 Normalise spoken IDs: "at the rate" -> "@", "dot" -> ".", digits as digits, Devanagari spellings of English words to Latin."""
@@ -56,8 +61,8 @@ def to_flat(a: dict, story: str) -> dict:
     """Map the analysis onto the flat fields check_entities() and research() take."""
     first = lambda k: (a.get(k) or [""])[0]
     orgs = a.get("organizations") or []
-    org = next((o["name"] for o in orgs if o.get("role") in {"impersonated", "claimed_employer", "real_bank"}),
-               orgs[0]["name"] if orgs else "")
+    # Platforms (YouTube, Telegram, Instagram) are where the scam happens, not who runs it: never research them as suspects.
+    org = next((o["name"] for o in orgs if o.get("role") in {"impersonated", "claimed_employer", "real_bank"}), "")
     person = (a.get("people") or [{}])[0]
     return {
         "fraud_category": a.get("category", "other"),

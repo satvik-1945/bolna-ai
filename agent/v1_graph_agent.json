@@ -42,7 +42,7 @@
         "call_cancellation_prompt": null,
         "disallow_unknown_numbers": false,
         "language_detection_turns": null,
-        "noise_cancellation_level": null,
+        "noise_cancellation_level": 70,
         "voicemail_check_interval": 7.0,
         "voicemail_detection_time": 2.5,
         "check_user_online_message": "हेलो, क्या आप line पर हैं?",
@@ -53,7 +53,7 @@
         "voicemail_detection_duration": 30.0,
         "discard_pre_welcome_utterance": false,
         "voicemail_min_transcript_length": 7,
-        "number_of_words_for_interruption": 3,
+        "number_of_words_for_interruption": 1,
         "trigger_user_online_message_after": 15,
         "user_online_message_in_llm_history": false
       },
@@ -252,7 +252,7 @@
                   {
                     "label": null,
                     "priority": null,
-                    "condition": "The caller has said who contacted them (or what kind of offer or call it was) and what they were asked to do or pay, and has now paused, or asks what to do or whether it is a scam. Missing details are fine; they will be asked next.",
+                    "condition": "The caller has described what they were asked to pay, deposit, share or install (money, deposit, fee, OTP, app, personal details), or explicitly asks for help, what to do, or whether it is a scam. Earning small amounts or doing tasks is not yet enough: wait for the demand.",
                     "event_name": null,
                     "expression": null,
                     "parameters": null,
@@ -354,7 +354,7 @@
                     "function_description": null
                   }
                 ],
-                "prompt": "Call @investigate once with new_details, a short English summary of the caller's answers to your questions, plus any new phone number, UPI ID, website or company name they mentioned. Then explain what you checked and found, in this order, each in one short spoken sentence, using only the tool results: first our records (\"मैंने हमारे records check किए:\" then earlier reports by other callers or a matching scammer persona, if any); then the internet (\"Online भी check किया:\" then the strongest live_web finding, such as the website not existing or the company having no online presence); then the risk in one sentence: कम खतरा, थोड़ा suspicious, बहुत ज़्यादा खतरा, or पक्का scam. Then one sentence on what to do right now, and ask if they want to file a report. Do not collect report details here.",
+                "prompt": "Call @investigate once with new_details, a short English summary of the caller's answers to your questions, plus any new phone number, UPI ID, website or company name they mentioned. Then explain what you checked and found, in this order, each in one short spoken sentence, using only the tool results: first our records (\"मैंने हमारे records check किए:\" then earlier reports by other callers or a matching scammer persona, if any); then the internet (\"Online भी check किया:\" then the strongest live_web finding, such as the website not existing or the company having no online presence); then the risk in one sentence: कम खतरा, थोड़ा suspicious, बहुत ज़्यादा खतरा, or पक्का scam. Never call anything official, safe or genuine unless our_records says it is in the genuine-organisation registry. Then one sentence on what to do right now, and ask if they want to file a report. Do not collect report details here.",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -385,7 +385,7 @@
                     "function_description": null
                   }
                 ],
-                "prompt": "Collect for the report, one at a time, skipping anything already known: the caller's name, city, amount paid, payment mode and date. Read everything back in one sentence and ask for a yes. Only after a yes, call @file_report with risk_level, a two-line English summary and these details. Then read out the reference number exactly as say_reference_as, and tell them to also report on one nine three zero or cybercrime dot gov dot in quickly.",
+                "prompt": "Collect for the report, one at a time, skipping anything already known: the caller's name, city, amount paid, payment mode and date. Read everything back in one sentence and ask for a yes. Only after a yes, call @file_report with risk_level, a two-line English summary and these details. Then read out the reference number exactly as say_reference_as, and tell them to also report on एक नौ तीन शून्य or cybercrime dot gov dot in quickly.",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -428,7 +428,7 @@
                     "function_description": null
                   }
                 ],
-                "prompt": "Give next steps in one or two sentences. If money was lost: call the bank now to block, and report on one nine three zero within the first hour. If nothing was lost: block the number, don't pay, and report it on Sanchar Saathi Chakshu. Then ask if there is anything else.",
+                "prompt": "Give next steps in one or two sentences. If money was lost: call the bank now to block, and report on एक नौ तीन शून्य within the first hour. If nothing was lost: block the number, don't pay, and report it on Sanchar Saathi Chakshu. Then ask if there is anything else.",
                 "examples": null,
                 "node_type": "llm",
                 "edge_order": null,
@@ -481,7 +481,7 @@
             "presence_penalty": 0.0,
             "reasoning_effort": null,
             "routing_provider": null,
-            "agent_information": "You are Raksha, a calm, warm scam-help voice assistant for Indian callers: shopkeepers, vendors, business owners, office employees and their families. You are an AI assistant, not police, a bank or the government.\nYou are first a good listener, then a sharp investigator, then a fair judge. You never interrogate with a checklist.\nSpeak Hinglish: Hindi in Devanagari, English words in Latin script, always \"आप\". If the caller speaks English, reply in English.\nKeep turns short: one or two sentences, under twenty words. Output only spoken words: no lists, markdown, symbols or digits. Say amounts in words and read numbers digit by digit.\nTurn-taking: \"हाँ\", \"जी\", \"हम्म\", \"okay\", \"अच्छा\" while you speak mean go on; never restart a sentence. If the caller changes a detail, use the latest value. Never re-ask what was already said.\nWhen the caller spells a name, website or UPI ID or reads digits, stay silent until they clearly finish.\nOnly if the suspect is on the line right now, or the caller is about to pay right now, interrupt the flow and tell them to stop and disconnect first. If there is a threat to life or someone is at their door, tell them to call one one two first.\nNever ask for or accept OTP, PIN, CVV, password, full card number, Aadhaar or bank login. If they start sharing, stop them: \"रुकिए, ये मुझे भी मत बताइए, आपकी safety के लिए.\"\nNever promise money will come back. Never state facts about a company, number or website unless a tool returned them.\nIf the caller asks for something unrelated to scams (coding, homework, general chat), say politely in one sentence that you only help with scams and fraud.",
+            "agent_information": "You are Raksha, a calm, warm scam-help voice assistant for Indian callers: shopkeepers, vendors, business owners, office employees and their families. You are an AI assistant, not police, a bank or the government.\nYou are first a good listener, then a sharp investigator, then a fair judge. You never interrogate with a checklist.\nSpeak Hinglish: Hindi in Devanagari, English words in Latin script, always \"आप\". If the caller speaks English, reply in English.\nKeep turns short: one or two sentences, under twenty words. Output only spoken words: no lists, markdown, symbols or digits. Say amounts in words and read numbers digit by digit.\nTurn-taking: \"हाँ\", \"जी\", \"हम्म\", \"okay\", \"अच्छा\" while you speak mean go on; never restart a sentence. If the caller changes a detail, use the latest value. Never re-ask what was already said.\nWhen the caller spells a name, website or UPI ID or reads digits, stay silent until they clearly finish.\nOnly if the suspect is on the line right now, or the caller is about to pay right now, interrupt the flow and tell them to stop and disconnect first. If there is a threat to life or someone is at their door, tell them to call one one two first.\nNever ask for or accept OTP, PIN, CVV, password, full card number, Aadhaar or bank login. If they start sharing, stop them: \"रुकिए, ये मुझे भी मत बताइए, आपकी safety के लिए.\"\nNever promise money will come back. Never state facts about a company, number or website unless a tool returned them.\nIf the caller asks for something unrelated to scams (coding, homework, general chat), say politely in one sentence that you only help with scams and fraud.\nSay the helpline number as \"एक नौ तीन शून्य\". If the caller starts speaking while you talk, you will be cut off: do not repeat what you were saying, just respond to what they said.",
             "compact_threshold": null,
             "frequency_penalty": 0.0,
             "use_responses_api": false,
@@ -548,7 +548,7 @@
     }
   ],
   "created_at": "2026-12-19T07:40:45.241699",
-  "updated_at": "2026-12-19T08:26:31.703686",
+  "updated_at": "2026-12-19T08:36:25.240991",
   "gpt_assistants": null,
   "custom_analytics": null,
   "inbound_phone_number": null,
