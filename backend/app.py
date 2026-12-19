@@ -1,6 +1,8 @@
 """Scam SOS backend: tool endpoints for the Bolna graph agent, post-call webhook, dashboard."""
+import difflib
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -67,6 +69,21 @@ def get_or_create_incident(call_sid: str, from_number: str = "") -> int:
     return cur.lastrowid
 
 
+def resolve_fuzzy(kind, display):
+    """Speech-to-text rarely gets IDs exactly right ("qorvalix.hrdesk@ybl" vs "qorvalixhr desk at ybl").
+    Snap to an existing entity if the letters and digits are close enough."""
+    value = db.normalise(kind, display)
+    if not value or kind not in {"upi", "website", "phone"}:
+        return display
+    alnum = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())
+    best, best_ratio = None, 0.0
+    for row in conn.execute("SELECT value, display FROM entities WHERE kind=?", (kind,)):
+        r = difflib.SequenceMatcher(None, alnum(value), alnum(row["value"])).ratio()
+        if r > best_ratio:
+            best, best_ratio = row["display"], r
+    return best if best and best_ratio >= 0.8 else display
+
+
 def entity_row(kind, display):
     value = db.normalise(kind, display)
     if not value:
@@ -119,6 +136,7 @@ async def lookup_entities(request: Request):
     ]:
         if not db.normalise(kind, display):
             continue
+        display = resolve_fuzzy(kind, display)
         before = entity_row(kind, display)
         eid = seed.upsert_entity(conn, kind, display)
         conn.execute("UPDATE entities SET last_seen=CURRENT_TIMESTAMP WHERE id=?", (eid,))
