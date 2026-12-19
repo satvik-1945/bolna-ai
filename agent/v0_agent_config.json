@@ -1,0 +1,72 @@
+{
+  "agent_config": {
+    "agent_name": "Raksha - Scam SOS (V0)",
+    "agent_welcome_message": "नमस्ते, मैं Raksha हूँ, आपकी scam help assistant. बताइए, क्या हुआ है?",
+    "tasks": [
+      {
+        "task_type": "conversation",
+        "toolchain": {
+          "execution": "sequential",
+          "pipelines": [
+            [
+              "transcriber",
+              "llm",
+              "synthesizer"
+            ]
+          ]
+        },
+        "tools_config": {
+          "llm_agent": {
+            "agent_type": "simple_llm_agent",
+            "agent_flow_type": "streaming",
+            "llm_config": {
+              "provider": "openai",
+              "model": "gpt-5.4-mini",
+              "max_tokens": 150,
+              "temperature": 1
+            }
+          },
+          "synthesizer": {
+            "provider": "sarvam",
+            "provider_config": {
+              "voice": "Ishita (Customer) [code-mixed]",
+              "voice_id": "ishita_enhi_customer",
+              "model": "bulbul:v4-flash",
+              "language": "hi",
+              "speed": 1
+            },
+            "stream": true,
+            "buffer_size": 250,
+            "audio_format": "wav"
+          },
+          "transcriber": {
+            "provider": "sarvam",
+            "model": "saaras:v4",
+            "language": "hi",
+            "stream": true,
+            "encoding": "linear16",
+            "sampling_rate": 16000,
+            "endpointing": 400
+          },
+          "input": {
+            "provider": "plivo",
+            "format": "wav"
+          },
+          "output": {
+            "provider": "plivo",
+            "format": "wav"
+          }
+        },
+        "task_config": {
+          "number_of_words_for_interruption": 3,
+          "incremental_delay": 450,
+          "backchanneling": true,
+          "backchanneling_message_gap": 5,
+          "backchanneling_start_delay": 5,
+          "hangup_after_silence": 20,
+          "call_terminate": 300
+        }
+      }
+    ]
+  }
+}
