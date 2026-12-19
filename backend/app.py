@@ -1,11 +1,21 @@
 """Scam SOS backend: tool endpoints for the Bolna graph agent, post-call webhook, dashboard."""
 import json
+import os
 from pathlib import Path
+
+# Search API keys live in backend/.env (git-ignored): TAVILY_API_KEY=... or OPENAI_API_KEY=...
+_env = Path(__file__).parent / ".env"
+if _env.exists():
+    for line in _env.read_text().splitlines():
+        if "=" in line and not line.startswith("#"):
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip())
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 
 import db
+import research
 import seed
 
 app = FastAPI(title="Scam SOS")
@@ -176,6 +186,21 @@ async def lookup_entities(request: Request):
     }
 
 
+@app.post("/tools/web_research")
+async def web_research(request: Request):
+    p = await read_body(request)
+    inc = get_or_create_incident(p.get("call_sid", ""), p.get("from_number", ""))
+    payment = p.get("payment_handle", "")
+    result = research.research(
+        p.get("fraud_category", "other"), org=p.get("claimed_org", ""),
+        website=db.normalise("website", p.get("website", "")), phone=p.get("phone_number", ""),
+        upi=payment if "@" in payment else "", app_name=p.get("app_name", ""), person=p.get("person_name", ""))
+    conn.execute("UPDATE incidents SET web_research=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (json.dumps(result), inc))
+    conn.commit()
+    return {"findings": result["findings"],
+            "note": "Use only these findings plus lookup_entities findings. Speak at most three reasons."}
+
+
 @app.post("/tools/file_report")
 async def file_report(request: Request):
     p = await read_body(request)
@@ -225,6 +250,7 @@ def state():
             "FROM incidents i LEFT JOIN callers c ON c.id=i.caller_id ORDER BY i.id DESC LIMIT 30"):
         d = dict(i)
         d["reasons"] = json.loads(d["reasons"] or "[]")
+        d["web_research"] = json.loads(d["web_research"] or "null")
         d["entities"] = [dict(r) for r in conn.execute(
             "SELECT e.kind, e.display, e.official, e.report_count, ie.role FROM incident_entities ie "
             "JOIN entities e ON e.id=ie.entity_id WHERE ie.incident_id=?", (i["id"],))]

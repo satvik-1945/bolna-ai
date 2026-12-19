@@ -60,6 +60,9 @@ function render(s) {
       <div>${i.entities.map(e => `<span class="tag ${e.report_count > 1 ? "hot" : ""} ${e.official ? "ok" : ""}"><b>${esc(label[e.role] || e.role)}</b>${esc(e.display)}${e.report_count ? ` · ${e.report_count}×` : ""}</span>`).join("")}</div>
       ${i.personas.map(p => `<div class="muted" style="margin-top:6px">Persona: <b>${esc(p.name_used)}</b>, ${esc(p.claimed_role || "")} from ${esc(p.claimed_org || "?")}</div>`).join("")}
       ${i.reasons.length ? `<ul>${i.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
+      ${i.web_research ? `<div class="muted" style="margin-top:8px">🔎 Live research: ${i.web_research.queries.map(esc).join(" · ")}</div>
+        <ul>${i.web_research.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+        <div>${i.web_research.sources.map(s => `<a class="tag" href="${esc(s)}" target="_blank" style="color:var(--accent)">${esc(new URL(s).hostname)}</a>`).join("")}</div>` : ""}
       ${i.status === "reported" ? `<details><summary>1930 complaint draft</summary><pre>${esc(complaint(i))}</pre></details>` : ""}
       ${i.transcript ? `<details><summary>Transcript</summary><pre>${esc(i.transcript)}</pre></details>` : ""}
     </div>`).join("") : `<div class="empty">Waiting for the first call…</div>`;
