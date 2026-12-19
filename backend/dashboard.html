@@ -3,90 +3,186 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scam SOS — Live</title>
+<title>Raksha Ops Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --muted:#8b93a7;
-          --low:#3fb950; --med:#d29922; --high:#f0883e; --scam:#f85149; --accent:#58a6ff; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, -apple-system, sans-serif; }
-  header { padding:16px 20px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:baseline; }
-  header h1 { margin:0; font-size:20px; }
-  header span { color:var(--muted); }
-  main { display:grid; grid-template-columns: 2fr 1fr; gap:16px; padding:16px 20px; }
-  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
-  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
-  .row { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
-  .risk { font-weight:700; padding:3px 10px; border-radius:999px; font-size:12px; color:#0f1115; }
-  .LOW{background:var(--low)} .MEDIUM{background:var(--med)} .HIGH{background:var(--high)} .CONFIRMED_SCAM{background:var(--scam)}
-  .tag { display:inline-block; border:1px solid var(--line); border-radius:6px; padding:2px 8px; margin:3px 4px 0 0; font-size:12px; }
-  .tag b { color:var(--muted); font-weight:500; margin-right:4px; }
-  .tag.hot { border-color:var(--scam); }
-  .tag.ok { border-color:var(--low); }
-  ul { margin:8px 0 0 18px; padding:0; }
-  .muted { color:var(--muted); font-size:12px; }
-  .persona .who { font-weight:600; }
-  details summary { cursor:pointer; color:var(--accent); margin-top:8px; }
-  pre { white-space:pre-wrap; font-size:12px; color:var(--muted); }
-  .empty { color:var(--muted); padding:24px; text-align:center; border:1px dashed var(--line); border-radius:10px; }
+  :root {
+    --bg: #0b0a07; --panel: #12100b; --line: #3a2f14; --amber: #ffb000; --amber-dim: #a87400;
+    --green: #39ff88; --red: #ff4d3d; --cyan: #5ee7ff; --text: #ffd27a; --muted: #9c7a3a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.45 "IBM Plex Mono", ui-monospace, monospace; min-height: 100vh; }
+  body::after { /* CRT scanlines */
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
+  }
+  .glow { text-shadow: 0 0 6px rgba(255,176,0,.55); }
+  .vt { font-family: "VT323", monospace; letter-spacing: .02em; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+           padding: 14px 20px; border-bottom: 2px double var(--line); }
+  header h1 { margin: 0; font: 400 38px/1 "VT323", monospace; color: var(--amber); }
+  header .sub { color: var(--muted); }
+  .live { color: var(--green); text-shadow: 0 0 6px rgba(57,255,136,.6); }
+  .blink { animation: blink 1s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 14px 20px; }
+  @media (max-width: 1000px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+  .stat { border: 1px solid var(--line); background: var(--panel); padding: 8px 12px; }
+  .stat .n { font: 400 40px/1 "VT323", monospace; color: var(--amber); }
+  .stat .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .stat.red .n { color: var(--red); text-shadow: 0 0 8px rgba(255,77,61,.5); }
+  main { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; padding: 0 20px 24px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  h2 { font: 400 24px/1 "VT323", monospace; color: var(--amber); margin: 10px 0 8px; }
+  h2::before { content: "▌"; color: var(--amber-dim); margin-right: 6px; }
+  .box { border: 1px solid var(--line); background: var(--panel); padding: 14px; margin-bottom: 12px; position: relative; }
+  .box::before { content: ""; position: absolute; inset: 3px; border: 1px dashed rgba(255,176,0,.08); pointer-events: none; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ref { font: 400 28px/1 "VT323", monospace; color: var(--amber); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .pipe { display: flex; gap: 4px; margin: 10px 0; flex-wrap: wrap; }
+  .pipe span { flex: 1; min-width: 92px; text-align: center; padding: 3px 4px; border: 1px solid var(--line);
+               font: 400 18px/1.1 "VT323", monospace; color: var(--muted); }
+  .pipe span.on { background: var(--amber); color: #120c00; border-color: var(--amber); box-shadow: 0 0 10px rgba(255,176,0,.35); }
+  .risk { font: 400 24px/1 "VT323", monospace; padding: 2px 10px; border: 2px solid currentColor; }
+  .LOW { color: var(--green); } .MEDIUM { color: var(--amber); } .HIGH { color: #ff8a3d; } .CONFIRMED_SCAM { color: var(--red); }
+  .CONFIRMED_SCAM.risk { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 14px rgba(255,77,61,.7); } }
+  .meter { display: flex; gap: 3px; margin-top: 6px; } .meter i { width: 22px; height: 8px; border: 1px solid var(--line); }
+  .meter i.on { background: currentColor; border-color: currentColor; }
+  .sec { margin-top: 10px; } .sec > b { color: var(--cyan); font-weight: 600; font-size: 12px; letter-spacing: .1em; }
+  .chip { display: inline-block; border: 1px solid var(--line); padding: 1px 7px; margin: 4px 5px 0 0; font-size: 13px; }
+  .chip em { font-style: normal; color: var(--muted); margin-right: 5px; }
+  .chip.hot { border-color: var(--red); color: #ffb3aa; }
+  .chip.ok { border-color: var(--green); color: #b8ffd6; }
+  ul { margin: 4px 0 0; padding-left: 18px; } li { margin: 2px 0; } li::marker { content: "› "; color: var(--amber-dim); }
+  a { color: var(--cyan); }
+  details summary { cursor: pointer; color: var(--cyan); margin-top: 8px; }
+  pre { white-space: pre-wrap; font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  .ghost { border: 1px dashed var(--line); padding: 6px 10px; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+  .persona .who { font: 400 24px/1 "VT323", monospace; color: var(--amber); }
+  .how ol { margin: 0; padding-left: 20px; } .how li::marker { content: counter(list-item) ". "; color: var(--amber); }
+  .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
 </style>
 </head>
 <body>
-<header><h1>🛡️ Scam SOS</h1><span>Live reports from Raksha (Bolna voice agent)</span></header>
+<header>
+  <div>
+    <h1 class="glow">RAKSHA // SCAM SOS OPS CONSOLE</h1>
+    <div class="sub">Hinglish voice helpline on Bolna: listens, investigates, judges, reports</div>
+  </div>
+  <div class="vt" style="font-size:24px"><span class="live">● LIVE<span class="blink">_</span></span> <span id="clock"></span></div>
+</header>
+
+<section class="stats" id="stats"></section>
+
 <main>
-  <section><h2>Incidents</h2><div id="incidents"></div></section>
   <section>
-    <h2>Scammer personas</h2><div id="personas"></div>
-    <h2>Watchlist (reported identifiers)</h2><div id="watchlist" class="card"></div>
+    <h2 class="glow">INCIDENT FEED</h2>
+    <div id="incidents"></div>
+    <div id="ghosts"></div>
+  </section>
+  <section>
+    <h2 class="glow">HOW A CALL WORKS</h2>
+    <div class="box how">
+      <ol>
+        <li><b>LISTEN</b>: caller tells the story in Hinglish (Sarvam STT/TTS on Bolna)</li>
+        <li><b>UNDERSTAND</b>: <code>analyze_story</code> extracts every entity with its role and writes counter-questions for this story</li>
+        <li><b>INVESTIGATE</b>: <code>investigate</code> researches every entity in parallel: our records, live web, Reddit/X/Trustpilot reports, domain age</li>
+        <li><b>VERDICT</b>: evidence first, then risk, then what to do now</li>
+        <li><b>REPORT</b>: <code>file_report</code> gives an SOS reference and a 1930 complaint draft</li>
+      </ol>
+    </div>
+    <h2 class="glow">SCAMMER PERSONAS</h2>
+    <div id="personas"></div>
+    <h2 class="glow">WATCHLIST</h2>
+    <div class="box" id="watchlist"></div>
   </section>
 </main>
+
 <script>
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const label = { impersonated_org:"posed as", contact:"contact", payment_to:"paid to", link:"link", app:"app" };
+const RISKS = ["LOW", "MEDIUM", "HIGH", "CONFIRMED_SCAM"];
+const STAGES = ["LISTEN", "UNDERSTAND", "INVESTIGATE", "VERDICT", "REPORT"];
+const roleLabel = { impersonated_org: "posed as", contact: "contact", payment_to: "pay to", link: "link", app: "app" };
+
+function stage(i) {
+  if (i.status === "reported") return 5;
+  if (i.risk_level && i.web_research) return 4;
+  if (i.web_research) return 3;
+  if (i.analysis && !i.analysis.error) return 2;
+  return 1;
+}
+function rupees(x) { const n = parseInt(String(x || "").replace(/\D/g, "")); return isNaN(n) ? 0 : n; }
 
 function complaint(i) {
   const ents = i.entities.filter(e => e.role !== "impersonated_org").map(e => `${e.kind}: ${e.display}`).join("\n");
   return `To: cybercrime.gov.in / 1930\nRef: ${i.ref}\nCategory: ${i.category}\nVictim: ${i.caller_name || "-"}, ${i.caller_city || "-"} (${i.caller_phone || "-"})\n` +
-         `Amount paid: ${i.amount_paid || "none"} via ${i.payment_mode || "-"} on ${i.incident_date || "-"}\n` +
-         `What happened: ${i.story || "-"}\nSuspect identifiers:\n${ents || "-"}\nRisk: ${i.risk_level}\nReasons:\n- ${i.reasons.join("\n- ")}`;
+         `Amount asked: ${i.amount_asked || "-"} · paid: ${i.amount_paid || "none"}\nWhat happened: ${i.story || "-"}\n` +
+         `Suspect identifiers:\n${ents || "-"}\nRisk: ${i.risk_level}\nEvidence:\n- ${i.reasons.join("\n- ")}`;
 }
 
-function render(s) {
-  document.getElementById("incidents").innerHTML = s.incidents.length ? s.incidents.map(i => `
-    <div class="card">
-      <div class="row"><div><b>${esc(i.ref)}</b> · ${esc(i.category || "classifying…")} · <span class="muted">${esc(i.status)} · ${esc(i.updated_at)} UTC</span></div>
-        ${i.risk_level ? `<span class="risk ${esc(i.risk_level)}">${esc(i.risk_level.replace("_"," "))}</span>` : ""}</div>
-      ${i.story ? `<div style="margin-top:6px">${esc(i.story)}</div>` : ""}
-      <div>${i.entities.map(e => `<span class="tag ${e.report_count > 1 ? "hot" : ""} ${e.official ? "ok" : ""}"><b>${esc(label[e.role] || e.role)}</b>${esc(e.display)}${e.report_count ? ` · ${e.report_count}×` : ""}</span>`).join("")}</div>
-      ${i.personas.map(p => `<div class="muted" style="margin-top:6px">Persona: <b>${esc(p.name_used)}</b>, ${esc(p.claimed_role || "")} from ${esc(p.claimed_org || "?")}</div>`).join("")}
-      ${i.reasons.length ? `<ul>${i.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
-      ${i.analysis && !i.analysis.error ? `<div class="muted" style="margin-top:8px">🧠 Understood (NER): ${[
-          ...(i.analysis.organizations||[]).map(o => `${esc(o.name)} <i>(${esc(o.role)})</i>`),
-          ...(i.analysis.people||[]).map(p => `${esc(p.name)} <i>(${esc(p.claimed_role||"")})</i>`),
-          ...[...(i.analysis.phones||[]), ...(i.analysis.upi_ids||[]), ...(i.analysis.websites||[]), ...(i.analysis.apps||[])].map(esc)
-        ].join(" · ")}</div>
-        ${(i.analysis.counter_questions||[]).length ? `<div class="muted" style="margin-top:4px">❓ Counter-questions: ${i.analysis.counter_questions.map(esc).join(" · ")}</div>` : ""}` : ""}
-      ${i.web_research ? `<div class="muted" style="margin-top:8px">🔎 Live research: ${i.web_research.queries.map(esc).join(" · ")}</div>
-        <ul>${i.web_research.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
-        <div>${i.web_research.sources.map(s => `<a class="tag" href="${esc(s)}" target="_blank" style="color:var(--accent)">${esc(new URL(s).hostname)}</a>`).join("")}</div>` : ""}
-      ${i.status === "reported" ? `<details><summary>1930 complaint draft</summary><pre>${esc(complaint(i))}</pre></details>` : ""}
-      ${i.transcript ? `<details><summary>Transcript</summary><pre>${esc(i.transcript)}</pre></details>` : ""}
-    </div>`).join("") : `<div class="empty">Waiting for the first call…</div>`;
+function incident(i) {
+  const s = stage(i), a = i.analysis || {}, w = i.web_research;
+  const r = i.risk_level, ri = RISKS.indexOf(r);
+  const ner = [
+    ...(a.organizations || []).map(o => [o.role, o.name]),
+    ...(a.people || []).map(p => [p.claimed_role || "person", p.name]),
+    ...(a.phones || []).map(x => ["phone", x]), ...(a.upi_ids || []).map(x => ["upi", x]),
+    ...(a.websites || []).map(x => ["website", x]), ...(a.apps || []).map(x => ["app", x]),
+  ];
+  return `<div class="box">
+    <div class="row">
+      <div><span class="ref glow">${esc(i.ref)}</span> <span class="muted">${esc((i.category || "").toUpperCase())} · ${esc(i.updated_at)} UTC</span></div>
+      ${r ? `<div class="${r}" style="text-align:right"><span class="risk ${r}">${esc(r.replace("_", " "))}</span>
+        <div class="meter">${RISKS.map((_, k) => `<i class="${k <= ri ? "on" : ""}"></i>`).join("")}</div></div>` : ""}
+    </div>
+    <div class="pipe">${STAGES.map((x, k) => `<span class="${k < s ? "on" : ""}">${x}</span>`).join("")}</div>
+    ${i.story ? `<div class="sec"><b>STORY</b><div>${esc(i.story)}</div></div>` : ""}
+    ${ner.length ? `<div class="sec"><b>UNDERSTOOD · ENTITIES</b><div>${ner.map(([k, v]) => `<span class="chip"><em>${esc(k)}</em>${esc(v)}</span>`).join("")}</div></div>` : ""}
+    ${(a.red_flags || []).length ? `<div class="sec"><b>RED FLAGS</b><div>${a.red_flags.map(f => `<span class="chip hot">${esc(f)}</span>`).join("")}</div></div>` : ""}
+    ${(a.counter_questions || []).length ? `<div class="sec"><b>COUNTER-QUESTIONS ASKED</b><ul>${a.counter_questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul></div>` : ""}
+    ${i.reasons.length ? `<div class="sec"><b>EVIDENCE · OUR RECORDS</b><ul>${i.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${w ? `<div class="sec"><b>EVIDENCE · LIVE WEB</b><ul>${w.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+      <div>${(w.sources || []).map(u => { try { return `<a class="chip" href="${esc(u)}" target="_blank">${esc(new URL(u).hostname)}</a>`; } catch (e) { return ""; } }).join("")}</div></div>` : ""}
+    ${i.entities.length ? `<div class="sec"><b>LINKED IDENTIFIERS</b><div>${i.entities.map(e =>
+      `<span class="chip ${e.report_count > 1 ? "hot" : ""} ${e.official ? "ok" : ""}"><em>${esc(roleLabel[e.role] || e.role)}</em>${esc(e.display)}${e.report_count ? ` · ${e.report_count}×` : ""}</span>`).join("")}</div></div>` : ""}
+    ${i.status === "reported" ? `<details><summary>1930 complaint draft</summary><pre>${esc(complaint(i))}</pre></details>` : ""}
+    ${i.transcript ? `<details><summary>Transcript</summary><pre>${esc(i.transcript)}</pre></details>` : ""}
+  </div>`;
+}
 
-  document.getElementById("personas").innerHTML = s.personas.map(p => `
-    <div class="card persona">
-      <div class="row"><span class="who">${esc(p.name_used)}</span><span class="muted">seen ${p.times_seen}×</span></div>
+function render(d) {
+  const real = d.incidents.filter(i => stage(i) > 1);
+  const ghosts = d.incidents.filter(i => stage(i) === 1);
+  const flagged = real.filter(i => ["HIGH", "CONFIRMED_SCAM"].includes(i.risk_level)).length;
+  const atRisk = real.reduce((s, i) => s + rupees(i.amount_asked), 0);
+  const stats = [
+    ["CALLS HANDLED", d.incidents.length], ["SCAMS FLAGGED", flagged, "red"],
+    ["₹ PROTECTED", atRisk.toLocaleString("en-IN")], ["REPORTS FILED", real.filter(i => i.status === "reported").length],
+    ["SCAMMER PERSONAS", d.personas.length], ["WATCHLISTED IDS", d.watchlist.length],
+  ];
+  document.getElementById("stats").innerHTML = stats.map(([l, n, c]) =>
+    `<div class="stat ${c || ""}"><div class="n glow">${n}</div><div class="l">${l}</div></div>`).join("");
+  document.getElementById("incidents").innerHTML = real.length ? real.map(incident).join("")
+    : `<div class="box empty vt" style="font-size:24px">AWAITING CALLS<span class="blink">_</span></div>`;
+  document.getElementById("ghosts").innerHTML = ghosts.map(i =>
+    `<div class="ghost">${esc(i.ref)} · call ended before the caller told the story · ${esc(i.updated_at)} UTC</div>`).join("");
+  document.getElementById("personas").innerHTML = d.personas.map(p => `
+    <div class="box persona">
+      <div class="row"><span class="who glow">${esc(p.name_used)}</span><span class="muted">seen ${p.times_seen}×</span></div>
       <div class="muted">${esc(p.claimed_role || "")} · posing as ${esc(p.claimed_org || "?")} · ${esc(p.category || "")}</div>
       ${p.tactics ? `<div style="margin-top:4px">${esc(p.tactics)}</div>` : ""}
-      <div>${p.entities.map(e => `<span class="tag"><b>${esc(e.kind)}</b>${esc(e.display)}</span>`).join("")}</div>
+      <div>${p.entities.map(e => `<span class="chip"><em>${esc(e.kind)}</em>${esc(e.display)}</span>`).join("")}</div>
     </div>`).join("");
-
-  document.getElementById("watchlist").innerHTML = s.watchlist.map(w =>
-    `<div class="row"><span><span class="muted">${esc(w.kind)}</span> ${esc(w.display)}</span><b>${w.report_count}×</b></div>`).join("") || "<span class='muted'>Empty</span>";
+  document.getElementById("watchlist").innerHTML = d.watchlist.map(w =>
+    `<div class="row"><span><span class="muted">${esc(w.kind)}</span> ${esc(w.display)}</span><span class="vt" style="font-size:22px;color:var(--red)">${w.report_count}×</span></div>`).join("") || "<span class='muted'>Empty</span>";
 }
 
+function clock() { document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-IN", { hour12: false }); }
 async function tick() { try { render(await (await fetch("/api/state")).json()); } catch (e) {} }
-tick(); setInterval(tick, 3000);
+clock(); setInterval(clock, 1000); tick(); setInterval(tick, 3000);
 </script>
 </body>
 </html>
