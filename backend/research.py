@@ -39,6 +39,11 @@ def plan_queries(category, org="", website="", phone="", upi="", app_name="", pe
             q.append((f"{org} official advisory: do they ever ask for payment, OTP or fees over a call or UPI", org.split()[0]))
         else:
             q.append((f"{org} company official website, registration and reviews India", org.split()[0]))
+    # Victims post first on Reddit, X and complaint sites, long before any official advisory.
+    suspect = (app_name or (org if category not in IMPERSONATED else "") or website)
+    if suspect:
+        q.append((f"\"{suspect}\" scam complaints victims Reddit OR Twitter OR Trustpilot OR consumer complaints India",
+                  suspect.split()[0].split(".")[0]))
     if phone:
         q.append((f"{phone} fraud scam complaints", re.sub(r"\D", "", phone)[-6:]))
     if upi:
@@ -53,7 +58,7 @@ def plan_queries(category, org="", website="", phone="", upi="", app_name="", pe
         q.append(("buyer sends QR code to receive money scam India", ""))
     if not q:
         q.append((" ".join(x for x in [person, "scam India"] if x), ""))
-    return [(x.strip(), k.lower()) for x, k in q if x.strip()][:4]
+    return [(x.strip(), k.lower()) for x, k in q if x.strip()][:5]
 
 
 def _tavily(query):
@@ -69,8 +74,11 @@ def _openai(query):
         "model": "gpt-4.1-mini",
         "tools": [{"type": "web_search_preview", "user_location": {"type": "approximate", "country": "IN"}}],
         "input": ("Search the web and answer in two short factual sentences, India context. Only report facts about the "
-                  "exact names, numbers or IDs in the query; never substitute a similarly named company. If nothing "
-                  f"matches exactly, say that no online presence was found for it. Query: {query}"),
+                  "exact names, numbers or IDs in the query; never substitute a similarly named company. Repeat the exact "
+                  "name in every sentence. Prefer concrete evidence: number of victim reports and where (Reddit, X, "
+                  "Trustpilot, consumer forums), ratings, and any RBI, SEBI, police or court action, including action "
+                  "against the company behind it. If a similarly named but different real company exists, say so in one "
+                  f"sentence. If nothing matches exactly, say no reports were found for it. Query: {query}"),
     }, {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"})
     text, sources = "", []
     for item in data.get("output", []):
@@ -119,7 +127,7 @@ def domain_age(domain):
 def research(category, org="", website="", phone="", upi="", app_name="", person=""):
     planned = plan_queries(category, org, website, phone, upi, app_name, person)
     queries = [q for q, _ in planned]
-    with ThreadPoolExecutor(max_workers=5) as ex:
+    with ThreadPoolExecutor(max_workers=6) as ex:
         age = ex.submit(domain_age, website)
         results = list(ex.map(search, queries))
     for r, (_, key) in zip(results, planned):
@@ -141,6 +149,6 @@ def research(category, org="", website="", phone="", upi="", app_name="", person
     return {
         "queries": queries,
         "findings": findings or ["Live search found nothing specific about these details."],
-        "sources": [s for r in results for s in r.get("sources", [])][:4],
+        "sources": [s for r in results for s in r.get("sources", [])][:6],
         "search_enabled": bool(os.environ.get("TAVILY_API_KEY") or os.environ.get("OPENAI_API_KEY")),
     }
