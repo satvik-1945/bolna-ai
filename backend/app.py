@@ -40,7 +40,8 @@ def start_research(p: dict):
     return research_pool.submit(
         research.research, p.get("fraud_category", "other"), org=p.get("claimed_org", ""),
         website=db.normalise("website", p.get("website", "")), phone=p.get("phone_number", ""),
-        upi=payment if "@" in payment else "", app_name=p.get("app_name", ""), person=p.get("person_name", ""))
+        upi=payment if "@" in payment else "", app_name=p.get("app_name", ""), person=p.get("person_name", ""),
+        location=p.get("location", ""))
 
 
 async def read_body(request: Request) -> dict:
@@ -170,7 +171,9 @@ def check_entities(p: dict, prefetch: bool = True) -> dict:
         "arrest": ("Police or officials never interrogate or arrest anyone over a video call.", 3),
         "qr": ("Receiving money never needs scanning a QR code or entering a PIN.", 3),
         "per task": ("Getting paid per like or per task, then asked to deposit for a bigger task, is the classic task scam.", 4),
-        "like": ("Getting paid per like or per task, then asked to deposit for a bigger task, is the classic task scam.", 4),
+        "per like": ("Getting paid per like or per task, then asked to deposit for a bigger task, is the classic task scam.", 4),
+        "technical test": ("Charging candidates for a 'technical test', training or placement is a classic fake-consultancy scam.", 4),
+        "placement": ("Charging candidates for a 'technical test', training or placement is a classic fake-consultancy scam.", 3),
         "telegram": ("Jobs run through Telegram groups that pay small amounts first are a known task-scam pattern.", 2),
         "welfare task": ("A 'welfare' or 'prepaid' task that needs a deposit before withdrawal is how task scams take the money.", 4),
         "prepaid task": ("A 'welfare' or 'prepaid' task that needs a deposit before withdrawal is how task scams take the money.", 4),

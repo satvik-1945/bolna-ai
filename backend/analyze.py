@@ -19,6 +19,7 @@ Return ONLY a JSON object with these keys:
 - "phones": [string], "upi_ids": [string], "websites": [string], "emails": [string]
 - "apps": [string] only apps they were asked to install or invest through (AnyDesk, a trading or loan app). Never
   WhatsApp, Telegram, SMS or the phone itself: those are the channel.
+- "location": city and area where the suspect claims to be or asked the caller to come (e.g. "Marathahalli, Bangalore"), or ""
 - "amount_asked": string digits or "", "amount_paid": string digits or ""
 - "channel": how they were contacted (call, WhatsApp, SMS, email, Telegram, video call, in person)
 - "red_flags": [short English phrases actually present in the story]
@@ -75,6 +76,7 @@ def to_flat(a: dict, story: str) -> dict:
         "phone_number": first("phones"),
         "payment_handle": first("upi_ids"),
         "website": first("websites") or (first("emails").split("@")[-1] if first("emails") else ""),
+        "location": a.get("location", ""),
         "app_name": next((x for x in a.get("apps") or [] if x.lower() not in CHANNEL_APPS), ""),
         "amount_asked": a.get("amount_asked", ""),
         "amount_paid": a.get("amount_paid", ""),

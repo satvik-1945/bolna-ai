@@ -31,18 +31,18 @@ def _post(url, payload, headers, timeout=SEARCH_TIMEOUT):
 IMPERSONATED = {"delivery", "bank", "authority"}
 
 
-def plan_queries(category, org="", website="", phone="", upi="", app_name="", person=""):
+def plan_queries(category, org="", website="", phone="", upi="", app_name="", person="", location=""):
     """One targeted query per entity, most telling first. They run in parallel."""
     q = []  # (query, key that a relevant answer must mention)
     if org:
         if category in IMPERSONATED:
             q.append((f"{org} official advisory: do they ever ask for payment, OTP or fees over a call or UPI", org.split()[0]))
         else:
-            q.append((f"{org} company official website, registration and reviews India", org.split()[0]))
+            q.append((f"{org} {location} company official website, registration and reviews India".replace("  ", " "), org.split()[0]))
     # Victims post first on Reddit, X and complaint sites, long before any official advisory.
     suspect = (app_name or (org if category not in IMPERSONATED else "") or website)
     if suspect:
-        q.append((f"\"{suspect}\" scam complaints victims Reddit OR Twitter OR Trustpilot OR consumer complaints India",
+        q.append((f"\"{suspect}\" {location} scam complaints victims Reddit OR Twitter OR LinkedIn OR Trustpilot India".replace("  ", " "),
                   suspect.split()[0].split(".")[0]))
     if phone:
         q.append((f"{phone} fraud scam complaints", re.sub(r"\D", "", phone)[-6:]))
@@ -77,8 +77,8 @@ def _openai(query):
                   "exact names, numbers or IDs in the query; never substitute a similarly named company. Repeat the exact "
                   "name in every sentence. Prefer concrete evidence: number of victim reports and where (Reddit, X, "
                   "Trustpilot, consumer forums), ratings, and any RBI, SEBI, police or court action, including action "
-                  "against the company behind it. If a similarly named but different real company exists, say so in one "
-                  f"sentence. If nothing matches exactly, say no reports were found for it. Query: {query}"),
+                  "against the company behind it. If a similarly named but different real company exists elsewhere, say so in one "
+                  f"sentence and keep the focus on the one at the location in the query. If nothing matches exactly, say no reports were found for it. Query: {query}"),
     }, {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"})
     text, sources = "", []
     for item in data.get("output", []):
@@ -124,8 +124,8 @@ def domain_age(domain):
     return None
 
 
-def research(category, org="", website="", phone="", upi="", app_name="", person=""):
-    planned = plan_queries(category, org, website, phone, upi, app_name, person)
+def research(category, org="", website="", phone="", upi="", app_name="", person="", location=""):
+    planned = plan_queries(category, org, website, phone, upi, app_name, person, location)
     queries = [q for q, _ in planned]
     with ThreadPoolExecutor(max_workers=6) as ex:
         age = ex.submit(domain_age, website)
